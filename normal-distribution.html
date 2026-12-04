@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>방문 시간의 정규분포 | 소변기 선택 행동 분석</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;color:#172335;background:#f5f7fb}
+    *{box-sizing:border-box}body{margin:0;padding:28px 14px}.wrap{max-width:840px;margin:auto;background:white;border-radius:22px;padding:clamp(20px,5vw,45px);box-shadow:0 15px 40px #15213b12}
+    .eyebrow{font-size:13px;font-weight:700;color:#346cbd}h1{font-size:clamp(23px,4vw,34px);margin:9px 0 10px}p{line-height:1.7;color:#556176}.muted{font-size:13px} .controls{margin:25px 0 12px;padding:18px 20px;background:#f1f6fc;border-radius:15px}
+    label{display:flex;justify-content:space-between;align-items:center;font-weight:700;gap:8px}output{font-size:22px;color:#1769b9}input[type=range]{width:100%;accent-color:#2676c7;margin-top:20px}.ends{display:flex;justify-content:space-between;font-size:12px;color:#63758c}
+    svg{width:100%;height:auto;display:block} .stat{background:#f8f9fc;padding:16px;border-radius:12px;margin-top:14px}.stat strong{color:#1769b9} .foot{border-top:1px solid #e5eaf2;margin-top:23px;padding-top:14px;font-size:13px}
+    a{color:#1769b9} .legend{font-size:12px;color:#5c6e85}
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <div class="eyebrow">AI+X · Dataset / Interactive Visualization</div>
+  <h1>방문 시간의 정규분포</h1>
+  <p>학생들의 화장실 방문 시간이 <strong>오후 12시 30분</strong>을 중심으로 모인다고 가정했어요. 아래 슬라이더를 움직이면 방문 시간이 얼마나 집중되거나 넓게 퍼지는지 확인할 수 있어요.</p>
+  <section class="controls">
+    <label for="sigma">표준편차 σ <output id="sigmaValue" for="sigma">1.50시간</output></label>
+    <input type="range" id="sigma" min="0.5" max="2.5" step="0.05" value="1.5" />
+    <div class="ends"><span>0.5 · 방문 집중</span><span>2.5 · 방문 분산</span></div>
+  </section>
+  <svg id="graph" viewBox="0 0 760 355" role="img" aria-label="표준편차에 따라 달라지는 방문 시간의 정규분포 그래프">
+    <rect x="0" y="0" width="760" height="355" fill="white" />
+    <g id="grid"></g><path id="area" fill="#4b9cdb" fill-opacity="0.12"></path>
+    <path id="curve" stroke="#2676c7" stroke-width="3.5" fill="none" stroke-linecap="round"></path>
+    <line id="meanLine" x1="391" x2="391" y1="30" y2="290" stroke="#e19355" stroke-dasharray="5 5" stroke-width="2" />
+    <text x="391" y="19" text-anchor="middle" fill="#b46d33" font-size="14">12:30 (평균)</text>
+    <g id="ticks"></g>
+    <text x="28" y="23" font-size="13" fill="#52647a">상대 방문 밀도</text>
+    <text x="728" y="346" font-size="13" fill="#52647a" text-anchor="end">방문 시각</text>
+  </svg>
+  <div class="stat"><strong id="description">표준편차가 1.50시간이므로 방문 시간이 점심시간 주변에 적당히 퍼져 있어요.</strong><div class="muted" id="interval"></div></div>
+  <p class="foot">※ 정규분포는 실제 한양대학교 학생들의 관찰 기록이 아닌 <strong>가상의 방문 시간 생성 모델</strong>이에요. 이 곡선은 화장실 점유율 자체가 아니라 <strong>방문 시간의 확률밀도</strong>를 나타냅니다. 혼잡도는 이용 시간과 5개 소변기의 점유 상태를 별도로 시뮬레이션해 계산해야 합니다.</p>
+  <p><a href="./">← 프로젝트 블로그로 돌아가기</a></p>
+</main>
+<script>
+(() => {
+  const input=document.getElementById('sigma');
+  const val=document.getElementById('sigmaValue');
+  const curve=document.getElementById('curve');
+  const area=document.getElementById('area');
+  const description=document.getElementById('description');
+  const interval=document.getElementById('interval');
+  const grid=document.getElementById('grid');
+  const ticks=document.getElementById('ticks');
+  const L=55,R=730,T=40,B=290;
+  const x=t=>L+(t-8)/10*(R-L);
+  const y=d=>B-d*450;
+  const ns='http://www.w3.org/2000/svg';
+  function element(name,attrs,text){const e=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;return e;}
+  for(let t=8;t<=18;t+=2){let xp=x(t);grid.appendChild(element('line',{x1:xp,x2:xp,y1:T,y2:B,stroke:'#e9edf3'}));ticks.appendChild(element('text',{x:xp,y:B+24,'text-anchor':'middle',fill:'#607089','font-size':'13'},`${String(t).padStart(2,'0')}:00`));}
+  for(let d=0;d<=0.5;d+=0.1){let yp=y(d);grid.appendChild(element('line',{x1:L,x2:R,y1:yp,y2:yp,stroke:'#e9edf3'}));ticks.appendChild(element('text',{x:L-10,y:yp+4,'text-anchor':'end',fill:'#607089','font-size':'12'},d.toFixed(1)));}
+  function draw(){
+    let sigma=Number(input.value);val.textContent=sigma.toFixed(2)+'시간';
+    const density=t=>Math.exp(-0.5*((t-12.5)/sigma)**2)/(sigma*Math.sqrt(2*Math.PI));
+    let path='';for(let i=0;i<=350;i++){let t=8+i/35;path+=(i?'L':'M')+x(t).toFixed(2)+' '+y(density(t)).toFixed(2)+' ';}
+    curve.setAttribute('d',path);area.setAttribute('d',path+`L${R} ${B} L${L} ${B} Z`);
+    description.textContent=sigma<1?'방문 시간이 12시 30분 부근에 집중돼요.':sigma>2?'방문 시간이 오전과 오후로 넓게 퍼져 있어요.':'방문 시간이 점심시간을 중심으로 완만하게 분포해요.';
+    const start=12.5-sigma,end=12.5+sigma;
+    const fmt=n=>`${String(Math.floor(n)).padStart(2,'0')}:${String(Math.round((n-Math.floor(n))*60)).padStart(2,'0')}`;
+    interval.textContent=`정규분포에서는 대략 68%의 방문 시각이 ${fmt(start)}~${fmt(end)} 구간에 들어갑니다 (운영시간 절단 전 기준).`;
+  }
+  input.addEventListener('input',draw);draw();
+})();
+</script>
+</body>
+</html>
