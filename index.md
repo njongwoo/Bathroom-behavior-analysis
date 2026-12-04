@@ -186,11 +186,7 @@ AI+X: 딥러닝 기말 프로젝트
 
 따라서 본 프로젝트에서는 총 2,000건의 방문 기록을 생성하고, 표준편차를 변화시키면서 방문 시간의 집중 정도와 화장실 혼잡도의 관계를 분석하고자 한다.
 
-단, 큰수의 법칙은 정규분포 자체를 만들어 주는 원리가 아니라, 설정한 확률분포에서 충분한 데이터를 생성했을 때 관찰된 비율이 이론적인 확률에 가까워지는 이유를 설명하는 원리이다.
-
 ## 3. 데이터 생성 환경 (Dataset Overview)
-
-본 프로젝트에서는 한양대학교 서울캠퍼스의 남학생 재학생을 가상의 이용자 집단으로 설정하였다.
 
 실제 학생들의 개인정보나 화장실 이용 기록을 수집하는 대신, 가상의 이용자 100명을 생성하고 각 이용자가 20회씩 화장실을 방문하는 상황을 시뮬레이션한다.
 
@@ -225,13 +221,9 @@ AI+X: 딥러닝 기말 프로젝트
 | usage_duration | 소변기를 이용한 시간 |
 | waiting_time | 도착 후 소변기를 선택하기까지 기다린 시간 |
 
-소변기의 점유 상태는 다른 이용자의 이용 시간이 서로 겹치는지를 기준으로 계산한다. 모든 소변기가 사용 중인 경우에는 빈 소변기가 생길 때까지 기다리는 상황을 고려한다.
-
 ## 5. 이용자별 행동 특성 (User Feature Dataset)
 
-개별 방문 기록만으로는 이용자마다 반복적으로 나타나는 선택 경향을 비교하기 어렵다.
-
-따라서 각 이용자의 20회 방문 기록을 바탕으로 행동 특성을 계산하고, 이를 별도의 데이터셋으로 구성한다.
+개별 방문 기록만으로는 이용자마다 반복적으로 나타나는 선택 경향을 비교하기 어렵기에 각 이용자의 20회 방문 기록을 바탕으로 행동 특성을 계산하고, 이를 별도의 데이터셋으로 구성한다.
 
 | Feature | 설명 | 분석 목적 |
 |---|---|---|
@@ -262,119 +254,16 @@ AI+X: 딥러닝 기말 프로젝트
 시간대별 이용 패턴과 개인별 선택 성향은 시뮬레이션을 위해 설정한 가정에 기반한다. 따라서 분석 결과를 실제 한양대학교 학생들의 행동 특성으로 일반화할 수는 없다.
 
 본 프로젝트의 목적은 이러한 가상의 환경에서 다양한 소변기 선택 행동을 구현하고, 인공지능을 활용하여 그 안에 나타나는 행동 패턴을 분석하는 데 있다.
+
+
 ## III. Methodology(K-Means 알고리즘 소개/적용방법)
 
 1. K-means 알고리즘 원리:
 2. 프로젝트에 적용 방법: 
 
+
 ## IV. Evaluation & Analysis
-실험가상 이용자 100명 -> 인당 20번 (소변기 4개 일렬 배치)
 
-from pathlib import Path
-
-import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
-
-N_USERS = 100
-VISITS_PER_USER = 20
-N_URINALS = 4
-SEED = 2026
-OUTPUT_DIR = Path(__file__).resolve().parent
-rng = np.random.default_rng(SEED)
-
-distances = np.arange(1, N_URINALS + 1, dtype=float)
-records = []
-for user_id in range(1, N_USERS + 1):
-    distance_weight = float(rng.uniform(0.1, 1.8))
-    privacy_weight = float(rng.uniform(0.0, 3.0))
-    for visit in range(1, VISITS_PER_USER + 1):
-        busy = bool(rng.random() < 0.4)
-        occupancy_probability = 0.60 if busy else 0.20
-        occupied = rng.random(N_URINALS) < occupancy_probability
-
-        # Model immediate choice among free urinals only; no waiting model.
-        # Resample a rare fully occupied scene, so a legal choice exists.
-        while occupied.all():
-            occupied = rng.random(N_URINALS) < occupancy_probability
-
-        adjacent_occupied = np.array([
-            int((j > 0 and occupied[j-1]) or
-                (j < N_URINALS-1 and occupied[j+1]))
-            for j in range(N_URINALS)
-        ])
-
-        scores = -distance_weight * distances - privacy_weight * adjacent_occupied
-        scores[occupied] = -np.inf
-        # Softmax expresses stochastic choice; it does not learn from real people.
-        free = ~occupied
-        shifted = scores[free] - max(scores[free])
-        probs = np.exp(shifted) / np.exp(shifted).sum()
-        selected = int(rng.choice(np.flatnonzero(free), p=probs))
-        nearest_free = int(np.flatnonzero(free)[0])
-
-        records.append({
-            "user_id": user_id,
-            "visit": visit,
-            "busy_period": int(busy),
-            "occupied_1": int(occupied[0]),
-            "occupied_2": int(occupied[1]),
-            "occupied_3": int(occupied[2]),
-            "occupied_4": int(occupied[3]),
-            "occupied_count": int(occupied.sum()),
-            "selected_urinal": selected + 1,
-            "selected_distance": int(distances[selected]),
-            "selected_adjacent_occupied": int(adjacent_occupied[selected]),
-            "chose_nearest_available": int(selected == nearest_free),
-        })
-
-visits = pd.DataFrame.from_records(records)
-summary = (
-    visits.groupby("user_id", as_index=False)
-    .agg(
-        mean_selected_distance=("selected_distance", "mean"),
-        adjacent_occupied_choice_rate=("selected_adjacent_occupied", "mean"),
-        nearest_available_choice_rate=("chose_nearest_available", "mean"),
-        mean_occupied_count=("occupied_count", "mean"),
-    )
-)
-
-visits.to_csv(OUTPUT_DIR / "synthetic_visits.csv", index=False, encoding="utf-8-sig")
-summary.to_csv(OUTPUT_DIR / "user_features.csv", index=False, encoding="utf-8-sig")
-
-counts = visits["selected_urinal"].value_counts().reindex(range(1, N_URINALS+1), fill_value=0)
-fig, ax = plt.subplots(figsize=(7.5, 4.5))
-ax.bar(counts.index.astype(str), counts.values)
-ax.set(xlabel="Urinal number (1 = nearest entrance)", ylabel="Number of visits",
-       title="Synthetic urinal selection frequency")
-for i, c in enumerate(counts.values):
-    ax.text(i, c+8, f"{c} ({100*c/len(visits):.1f}%)", ha="center", fontsize=9)
-ax.set_ylim(0, max(counts)*1.15)
-fig.tight_layout()
-fig.savefig(OUTPUT_DIR / "urinal_frequency.png", dpi=180)
-plt.close(fig)
-
-fig, ax = plt.subplots(figsize=(7.5, 4.5))
-ax.scatter(summary["mean_selected_distance"],
-           summary["adjacent_occupied_choice_rate"], alpha=0.7, s=28)
-ax.set(xlabel="Average chosen distance (1–4)",
-       ylabel="Fraction choosing next to occupied urinal",
-       title="Synthetic user behavior features (100 users)")
-fig.tight_layout()
-fig.savefig(OUTPUT_DIR / "behavior_features.png", dpi=180)
-plt.close(fig)
-
-assert len(visits) == N_USERS*VISITS_PER_USER
-assert len(summary) == N_USERS
-assert all(visits.apply(lambda r: r[f"occupied_{int(r['selected_urinal'])}"] == 0, axis=1))
-print("Generated synthetic visits:", len(visits))
-print("Generated user feature rows:", len(summary))
-print("Selections per urinal:", counts.to_dict())
-print("Files saved in:", OUTPUT_DIR)
-
-
-결과: https://chatgpt.com/s/w_6b04253b78e0819192f3e3d5cead6f5d
-분석: 입구에서 가장 가까운 소변기 1번 선택이 963/2000 비율로 많았음 -> 행동 패턴 분석은 아직 미완료
 
 ## V. Related Work
 
