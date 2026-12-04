@@ -92,13 +92,6 @@ AI+X: Deep Learning — Final Project
 
 예를 들어, 학생들의 화장실 방문 시간이 점심시간에 집중된다고 가정하면 12시 30분 근처에 방문하는 사람이 많고, 오전이나 오후로 갈수록 방문하는 사람이 적어지는 형태를 생각할 수 있다.
 
-<iframe
-  src="./normal-distribution.html"
-  width="100%"
-  height="650"
-  style="border: none;"
-  title="방문 시간 정규분포 시뮬레이션">
-</iframe>
 
 ### ② 정규분포를 사용하는 이유
 
@@ -129,6 +122,14 @@ t ~ N(12.5, σ²)
 **표준편차가 큰 경우**
 
 방문 시간이 오전과 오후로 더 넓게 분산된다. 이용자들의 도착 시간이 서로 달라지면서 이용 시간 구간이 겹치는 정도가 감소하고, 혼잡도도 낮아질 것으로 예상된다.
+
+<iframe
+  src="./normal-distribution.html"
+  width="100%"
+  height="650"
+  style="border: none;"
+  title="방문 시간 정규분포 시뮬레이션">
+</iframe>
 
 ### ④ 큰수의 법칙과 데이터 생성
 
