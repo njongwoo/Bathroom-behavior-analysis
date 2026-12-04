@@ -61,7 +61,7 @@
     description.textContent=sigma<1?'방문 시간이 12시 30분 부근에 집중된다.':sigma>2?'방문 시간이 오전과 오후에 걸쳐 넓게 분산된다.':'방문 시간이 점심시간을 중심으로 비교적 완만하게 분포한다.';
     const start=12.5-sigma,end=12.5+sigma;
     const fmt=n=>`${String(Math.floor(n)).padStart(2,'0')}:${String(Math.round((n-Math.floor(n))*60)).padStart(2,'0')}`;
-    interval.textContent=`정규분포에서는 방문 시각의 약 68%가 ${fmt(start)}~${fmt(end)} 구간에 포함된다. (운영시간 범위 적용 전 기준)`;
+    interval.textContent=`정규분포에서는 방문 시각의 약 68%가 ${fmt(start)}~${fmt(end)} 구간에 포함된다.`;
   }
   input.addEventListener('input',draw);draw();
 })();
