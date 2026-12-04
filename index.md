@@ -91,7 +91,13 @@ AI+X: Deep Learning — Final Project
 정규분포는 특정한 평균을 중심으로 데이터가 모이고, 평균에서 멀어질수록 데이터의 빈도가 줄어드는 분포이다.
 
 예를 들어, 학생들의 화장실 방문 시간이 점심시간에 집중된다고 가정하면 12시 30분 근처에 방문하는 사람이 많고, 오전이나 오후로 갈수록 방문하는 사람이 적어지는 형태를 생각할 수 있다.
-https://njongwoo.github.io/Bathroom-behavior-analysis/normal-distribution.html
+<iframe
+  src="./normal-distribution.html"
+  width="100%"
+  height="650"
+  style="border: none;"
+  title="방문 시간 정규분포 시뮬레이션">
+</iframe>
 
 ### ② 정규분포를 사용하는 이유
 
