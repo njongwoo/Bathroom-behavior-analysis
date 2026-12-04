@@ -38,16 +38,6 @@ AI+X: Deep Learning — Final Project
 - 행동 패턴 시각화 및 해석
   - PCA를 활용하여 분석 결과를 시각화하고, 각 그룹이 어떤 선택 경향을 보이는지 비교한다.
 
-## II. Datasets
-
-1. 소변기 선택에 영향을 주는 요소 (Features)
-
-본 프로젝트에서는 이용자가 소변기를 선택할 때 다음 세 가지 요소를 고려하도록 설정하였다.
-| Feature/요소 | 설명 |
-|---|---|
-| Entrance Distance | 출입구에서 각 소변기까지의 거리 |
-| Occupancy Status | 각 소변기가 현재 사용 중인지 여부 |
-| Overall Congestion | 화장실 전체 소변기 중 사용 중인 소변기의 비율 |
 
 # II. Datasets
 
