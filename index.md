@@ -306,6 +306,60 @@ arrival_z = np.random.default_rng(1042).standard_normal(
 arrivals = MEAN_TIME + sigma_min * 60 * arrival_z[day - 1]
 ```
 
+**(4) 소변기 점유 상태 확인 및 대기 처리**
+
+학생이 도착하면 각 소변기의 현재 점유 상태를 확인하며 모든 소변기가 사용 중인 경우에는 가장 먼저 이용이 끝나는 소변기가 비워질 때까지 기다린다.
+
+```python
+for student in np.argsort(arrivals):
+    arrival = float(arrivals[student])
+
+    occupied = [
+        int(any(a <= arrival < b for a, b in periods))
+        for periods in intervals
+    ]
+
+    start = max(arrival, float(available_at.min()))
+
+    choices = np.flatnonzero(
+        available_at <= start + 1e-9
+    )
+```
+
+`available_at`은 각 소변기를 다시 사용할 수 있는 시간을 저장한다. 이를 통해 학생이 도착했을 때 사용 가능한 소변기를 확인하고, 모든 소변기가 사용 중이라면 대기 시간을 계산한다.
+
+`choices`에는 대기가 끝난 시점에 선택할 수 있는 소변기 번호가 저장된다.
+
+**(5) 인접 이용자 수 계산 및 소변기 선택**
+
+선택 가능한 소변기가 정해지면 각 소변기의 인접 이용자 수를 계산한다. 1번과 5번 소변기는 한쪽에만 인접 소변기가 있으며, 2번부터 4번까지는 양쪽에 인접 소변기가 있다.
+
+```python
+nearby = np.array([
+    sum(available_at[v] > start + 1e-9 for v in NEIGHBORS[u])
+    for u in choices
+])
+```
+
+이후 출입구와의 거리 및 인접 이용자 수를 바탕으로 각 소변기의 선택 점수를 계산한다. 출입구에서 멀수록, 인접 이용자가 많을수록 선택 점수가 낮아지도록 설정한다.
+
+```python
+scores = (
+    -distance_pref[student] * choices
+    -neighbor_pref[student] * nearby
+)
+```
+
+계산된 선택 점수를 확률로 변환한다. 이를 통해 학생의 선호도가 반영되면서도 항상 같은 소변기만 선택하는 것이 아니라 확률적으로 선택이 이루어지도록 한다.
+
+```python
+probs = np.exp(scores - scores.max())
+probs /= probs.sum()
+
+pos = choice_rng.choice(len(choices), p=probs)
+chosen = int(choices[pos])
+```
+
 #### ② 이용자별 Feature 계산
 
 시뮬레이션으로 생성한 2,000건의 방문 기록을 바탕으로 각 학생의 평균 선택 거리, 인접 이용자 회피 비율, 가까운 소변기 선택 비율을 계산한다.
