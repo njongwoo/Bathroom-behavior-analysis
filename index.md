@@ -488,7 +488,7 @@ for k in range(2, 6):
         random_state=42,
         n_init=20
     ).fit_predict(X)
-
+'''
 
 #### ④ 군집 평가 및 PCA 시각화
 
