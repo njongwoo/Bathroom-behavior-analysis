@@ -397,6 +397,55 @@ records.append({
 
 시뮬레이션으로 생성한 2,000건의 방문 기록을 바탕으로 각 학생의 평균 선택 거리, 인접 이용자 회피 비율, 가까운 소변기 선택 비율을 계산한다.
 
+**(1) 이용자별 방문 기록 정리**
+
+각 학생의 방문 기록을 이용자 ID를 기준으로 그룹화한 이후 각 학생의 평균 선택 거리와 가장 가까운 빈 소변기를 선택한 비율을 계산한다.
+
+```python
+features = visits.groupby("user_id").agg(
+    avg_distance=("selected_distance", "mean"),
+    nearest_selection_rate=("nearest_selection", "mean"),
+    avoid_opportunities=("avoid_opportunity", "sum"),
+    avoided=("avoided", "sum")
+)
+```
+
+`groupby("user_id")`를 통해 동일한 학생의 방문 기록을 하나로 묶는다.
+
+평균 선택 거리와 가장 가까운 소변기 선택 비율은 각각 20번의 방문 기록을 이용해 계산한다. 인접 이용자 회피 기회와 실제 회피 횟수도 함께 집계한다.
+
+**(2) 인접 이용자 회피 비율 계산**
+
+인접 이용자 회피 비율은 다른 이용자가 존재하고, 인접 이용자가 없는 소변기를 선택할 수 있었던 경우를 기준으로 계산한다.
+
+```python
+features["adjacent_avoidance_rate"] = (
+    features["avoided"]
+    / features["avoid_opportunities"].replace(0, np.nan)
+)
+```
+
+회피 기회가 한 번도 없었던 학생은 회피 비율을 계산할 수 없으므로 계산 대상에서 제외한다.
+
+**(3) 최종 Feature 구성**
+
+앞의 과정을 통해 각 학생의 선택 행동을 세 가지 수치로 표현한다.
+
+| Feature | 의미 |
+|---|---|
+| avg_distance | 평균 선택 소변기 위치 |
+| adjacent_avoidance_rate | 인접 이용자 회피 비율 |
+| nearest_selection_rate | 가장 가까운 빈 소변기 선택 비율 |
+
+이렇게 계산한 세 가지 값이 학생 한 명을 표현하는 Feature Vector가 된다.
+
+예를 들어 한 학생의 Feature Vector는 다음과 같은 형태로 나타낼 수 있다.
+
+`X = (2.1, 0.75, 0.60)`
+
+각 값은 평균 선택 위치, 인접 이용자 회피 비율, 가장 가까운 빈 소변기 선택 비율을 의미한다. 위 숫자는 이해를 돕기 위한 예시이다.
+
+
 #### ③ 데이터 표준화 및 K-Means 적용
 
 세 가지 Feature의 값의 범위가 서로 다르기 때문에 데이터를 표준화한다. 이후 K-Means 알고리즘을 적용하여 비슷한 선택 행동을 보이는 학생들을 분류한다.
