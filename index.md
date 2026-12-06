@@ -501,6 +501,47 @@ best_k = max(scores, key=scores.get)
 #### ④ 군집 평가 및 PCA 시각화
 
 실루엣 점수를 이용해 군집 개수에 따른 분류 결과를 비교한다. 이후 PCA를 이용하여 군집을 2차원 그래프로 나타낸다.
+**(1) 군집 분류 결과 평가**
+
+③에서 계산한 실루엣 점수를 비교하여 가장 적절한 군집 개수를 결정한다. 실루엣 점수는 각 데이터가 자신이 속한 군집과 다른 군집으로부터 얼마나 잘 구분되는지를 나타낸다.
+
+앞서 계산한 점수 중 가장 높은 값을 가진 K를 최종 군집 개수로 사용한다.
+
+**(2) PCA를 이용한 군집 시각화**
+
+K-Means는 세 가지 Feature를 이용하여 학생들을 분류한다. 이를 2차원 그래프로 표현하기 위해 PCA(주성분 분석)를 적용한다.
+
+PCA는 여러 개의 Feature를 최대한 많은 정보를 유지하면서 더 적은 차원으로 변환하는 방법이다. 이를 통해 세 가지 Feature로 구성된 데이터를 2차원 그래프로 나타낼 수 있다.
+
+```python
+points = PCA(n_components=2).fit_transform(X)
+
+plt.figure(figsize=(7, 5))
+
+plt.scatter(
+    points[:, 0],
+    points[:, 1],
+    c=groups["cluster"],
+    cmap="tab10",
+    s=38,
+    alpha=0.85
+)
+
+plt.xlabel("PC1")
+plt.ylabel("PC2")
+plt.title(f"PCA - sigma {sigma_min} min")
+
+plt.tight_layout()
+plt.savefig(OUTPUT / f"pca_{sigma_min}min.png", dpi=170)
+plt.close()
+```
+
+그래프에서 점 하나는 학생 한 명을 나타내며, 색상은 K-Means를 통해 분류된 군집을 의미한다.
+
+각 점의 위치는 PCA를 통해 변환된 두 개의 주성분(PC1, PC2)을 기준으로 결정된다. 이를 통해 서로 다른 선택 행동을 보이는 학생들이 어떤 형태로 분포하는지 시각적으로 확인할 수 있다.
+
+생성된 그래프는 방문 시간의 표준편차에 따라 각각 저장되며, 이후 IV. Evaluation & Analysis에서 세 가지 혼잡 환경의 군집 결과를 비교하는 데 사용한다.
+```
 
 
 
