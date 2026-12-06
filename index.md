@@ -291,6 +291,7 @@
 ```python
 N_STUDENTS = 100
 N_DAYS = 20
+N_URINALS = 5
 DURATION = 60
 
 SIGMAS = [15, 25, 60]
@@ -303,6 +304,7 @@ NEIGHBORS = [
     [2, 4],
     [3]
 ]
+
 ```
 방문 시간의 표준편차는 15분, 25분, 60분으로 설정해 세 가지 혼잡 환경을 비교한다.
 
@@ -311,10 +313,10 @@ NEIGHBORS = [
 학생마다 소변기를 선택하는 기준이 다르다고 가정하고 이를 반영하기 위해 출입구와의 거리 선호도와 인접 이용자 회피 성향을 각각 설정한다. 각 학생에게 서로 다른 값을 부여하며, 한 학생의 선호도는 20일 동안 유지한다.
 
 ```python
-rng = np.random.default_rng(42)
+PREFERENCE_RNG = np.random.default_rng(42)
 
-distance_pref = rng.uniform(0.2, 1.2, N_STUDENTS)
-neighbor_pref = rng.uniform(0.4, 2.5, N_STUDENTS)
+DISTANCE_PREF = PREFERENCE_RNG.uniform(0.2, 1.2, N_STUDENTS)
+NEIGHBOR_PREF = PREFERENCE_RNG.uniform(0.4, 2.5, N_STUDENTS)
 ```
 
 **(3) 방문 시간 생성**
@@ -322,14 +324,14 @@ neighbor_pref = rng.uniform(0.4, 2.5, N_STUDENTS)
 학생들의 방문 시간은 평균이 12시 30분이고 표준편차에 따라서 방문시간의 집중도가 변하는 정규분포를 기반으로 생성한다. 
 
 ```python
-arrival_z = np.random.default_rng(1042).standard_normal(
+ARRIVAL_Z = np.random.default_rng(1042).standard_normal(
     (N_DAYS, N_STUDENTS)
 )
 ```
 세 가지 혼잡 환경을 비교할 때 동일한 난수 값을 사용하여 표준편차에 따른 차이만 비교할 수 있도록 하며 난수에 표준편차를 적용하여 실제 방문 시간을 계산한다.
 
 ```python
-arrivals = MEAN_TIME + sigma_min * 60 * arrival_z[day - 1]
+arrivals = MEAN_TIME + sigma_min * 60 * ARRIVAL_Z[day - 1]
 ```
 
 **(4) 소변기 점유 상태 확인 및 대기 처리**
@@ -340,67 +342,79 @@ arrivals = MEAN_TIME + sigma_min * 60 * arrival_z[day - 1]
 for student in np.argsort(arrivals):
     arrival = float(arrivals[student])
 
-    occupied = [
-        int(any(a <= arrival < b for a, b in periods))
-        for periods in intervals
+    occupied_at_arrival = [
+        int(any(start <= arrival < end for start, end in intervals[u]))
+        for u in range(N_URINALS)
     ]
 
-    start = max(arrival, float(available_at.min()))
-
-    choices = np.flatnonzero(
-        available_at <= start + 1e-9
+    start_time = max(arrival, float(available_at.min()))
+    available_choices = np.flatnonzero(
+        available_at <= start_time + 1e-9
     )
 ```
 
-`available_at`은 각 소변기를 다시 사용할 수 있는 시간을 저장한다. 이를 통해 학생이 도착했을 때 사용 가능한 소변기를 확인하고, 모든 소변기가 사용 중이라면 대기 시간을 계산한다.
+available_at은 각 소변기를 다시 사용할 수 있는 시간을 저장한다. occupied_at_arrival은 학생이 도착한 시점에 각 소변기가 사용 중이었는지를 나타낸다. 모든 소변기가 사용 중이라면 가장 먼저 이용이 끝나는 소변기가 비워질 때까지 기다린다.
 
-`choices`에는 대기가 끝난 시점에 선택할 수 있는 소변기 번호가 저장된다.
+available_choices에는 실제 이용을 시작할 수 있는 시점에 선택 가능한 소변기 번호가 저장된다.
 
 **(5) 인접 이용자 수 계산 및 소변기 선택**
 
 선택 가능한 소변기가 정해지면 각 소변기의 인접 이용자 수를 계산한다. 1번과 5번 소변기는 한쪽에만 인접 소변기가 있으며, 2번부터 4번까지는 양쪽에 인접 소변기가 있다.
 
 ```python
-nearby = np.array([
-    sum(available_at[v] > start + 1e-9 for v in NEIGHBORS[u])
-    for u in choices
+
+adjacent_counts = np.array([
+    sum(
+        available_at[neighbor] > start_time + 1e-9
+        for neighbor in NEIGHBORS[urinal]
+    )
+    for urinal in available_choices
 ])
-```
 
-이후 출입구와의 거리 및 인접 이용자 수를 바탕으로 각 소변기의 선택 점수를 계산한다. 출입구에서 멀수록, 인접 이용자가 많을수록 선택 점수가 낮아지도록 설정한다.
-
-```python
 scores = (
-    -distance_pref[student] * choices
-    -neighbor_pref[student] * nearby
+    -DISTANCE_PREF[student] * available_choices
+    -NEIGHBOR_PREF[student] * adjacent_counts
 )
+
+probabilities = np.exp(scores - scores.max())
+probabilities /= probabilities.sum()
+
+selected_position = int(
+    choice_rng.choice(len(available_choices), p=probabilities)
+)
+selected_urinal = int(available_choices[selected_position])
+
 ```
+선택 가능한 소변기마다 인접한 소변기 중 사용 중인 개수를 계산한다. 이후 출입구와의 거리 선호도와 인접 이용자 회피 성향을 반영하여 각 소변기의 선택 점수를 계산한다.
 
-계산된 선택 점수를 확률로 변환한다. 이를 통해 학생의 선호도가 반영되면서도 항상 같은 소변기만 선택하는 것이 아니라 확률적으로 선택이 이루어지도록 한다.
+계산된 점수를 확률로 변환하여 최종 소변기를 선택한다. 따라서 이용자마다 서로 다른 선호도가 반영되면서도 확률적인 선택이 이루어진다.
 
-```python
-probs = np.exp(scores - scores.max())
-probs /= probs.sum()
-
-pos = choice_rng.choice(len(choices), p=probs)
-chosen = int(choices[pos])
-```
 
 **(6) 소변기 점유 상태 갱신 및 방문 기록 저장**
 
 학생이 소변기를 선택하면 해당 소변기는 60초 동안 사용 중인 상태가 되며 이용이 끝나는 시각을 기록하여 이후 방문하는 학생이 해당 소변기를 다시 선택할 수 있도록 한다.
 
 ```python
-available_at[chosen] = start + DURATION
 
-intervals[chosen].append(
-    (start, start + DURATION)
+occupied_at_choice = int(
+    np.sum(available_at > start_time + 1e-9)
 )
-```
 
-마지막으로 각 학생의 방문 시간, 실제 이용 시작 시간, 대기 시간, 선택한 소변기 번호 및 주변 소변기의 점유 상태를 기록한다.
+avoidance_opportunity = int(
+    occupied_at_choice > 0 and np.any(adjacent_counts == 0)
+)
 
-```python
+avoided = int(
+    avoidance_opportunity and adjacent_counts[selected_position] == 0
+)
+
+end_time = start_time + DURATION
+
+available_at[selected_urinal] = end_time
+
+intervals[selected_urinal].append(
+    (start_time, end_time)
+)
 
 records.append({
     "day": day,
@@ -422,7 +436,10 @@ records.append({
 
 ```
 
-이 과정을 모든 학생의 방문에 반복하여 최종 방문 기록을 생성한다. 각 기록에는 학생의 선택 결과뿐 아니라 당시의 혼잡 상태와 대기 시간도 함께 저장된다.
+학생이 소변기를 선택하면 해당 소변기는 60초 동안 사용 중인 상태가 된다. 이용 종료 시각을 기록하여 이후 방문하는 학생이 해당 소변기의 사용 가능 여부를 확인할 수 있도록 한다.
+
+마지막으로 방문 시간, 실제 이용 시작 시간, 대기 시간, 선택한 소변기 및 당시의 점유 상태와 인접 이용자 회피 여부를 기록한다. 이 과정을 모든 방문에 반복하여 최종 방문 데이터셋을 생성한다.
+
 
 #### ② 이용자별 Feature 계산
 
@@ -501,7 +518,7 @@ FEATURES = [
 ]
 
 valid = features.dropna(subset=FEATURES).copy()
-X = StandardScaler().fit_transform(valid[FEATURES])
+standardized = StandardScaler().fit_transform(valid[FEATURES])
 ```
 
 회피 기회가 없는 학생은 군집 분석에서 제외하며 표준화된 데이터는 이후 K-Means의 입력값으로 사용한다.
@@ -512,18 +529,28 @@ X = StandardScaler().fit_transform(valid[FEATURES])
 표준화된 Feature를 이용하여 K-Means 알고리즘을 적용한다. 군집 개수에 따라 분류 결과가 달라지므로, K를 2부터 5까지 변경하며 각각의 실루엣 점수를 계산한다.
 
 ```python
-scores = {}
+silhouette_scores = {}
 
 for k in range(2, 6):
     labels = KMeans(
         n_clusters=k,
         random_state=42,
         n_init=20
-    ).fit_predict(X)
+    ).fit_predict(standardized)
 
-    scores[k] = silhouette_score(X, labels)
+    silhouette_scores[k] = float(
+        silhouette_score(standardized, labels)
+    )
 
-best_k = max(scores, key=scores.get)
+best_k = max(silhouette_scores, key=silhouette_scores.get)
+
+final_model = KMeans(
+    n_clusters=best_k,
+    random_state=42,
+    n_init=20
+)
+
+valid["cluster"] = final_model.fit_predict(standardized)
 ```
 
 이 과정을 통해 각 학생에게 군집 번호가 부여되며, 비슷한 선택 행동을 보이는 학생들끼리 같은 군집으로 분류된다.
@@ -546,26 +573,35 @@ K-Means는 세 가지 Feature를 이용하여 학생들을 분류한다. 이를 
 PCA는 여러 개의 Feature를 최대한 많은 정보를 유지하면서 더 적은 차원으로 변환하는 방법이다. 이를 통해 세 가지 Feature로 구성된 데이터를 2차원 그래프로 나타낼 수 있다.
 
 ```python
-points = PCA(n_components=2).fit_transform(X)
+points = PCA(n_components=2).fit_transform(standardized)
 
-plt.figure(figsize=(7, 5))
+fig, ax = plt.subplots(figsize=(7, 5))
 
-plt.scatter(
-    points[:, 0],
-    points[:, 1],
-    c=groups["cluster"],
-    cmap="tab10",
-    s=38,
-    alpha=0.85
-)
+for cluster_id in sorted(clustered["cluster"].unique()):
+    mask = clustered["cluster"].to_numpy() == cluster_id
 
-plt.xlabel("PC1")
-plt.ylabel("PC2")
-plt.title(f"PCA - sigma {sigma_min} min")
+    ax.scatter(
+        points[mask, 0],
+        points[mask, 1],
+        color=plt.cm.tab10(int(cluster_id)),
+        s=38,
+        alpha=0.85,
+        label=f"군집 {int(cluster_id) + 1}"
+    )
 
-plt.tight_layout()
-plt.savefig(OUTPUT / f"pca_{sigma_min}min.png", dpi=170)
-plt.close()
+ax.legend(title="군집")
+
+
+ax.set_xlabel("PC1")
+ax.set_ylabel("PC2")
+ax.set_title(f"PCA - sigma {sigma_min} min")
+ax.grid(alpha=0.2)
+
+fig.tight_layout()
+
+output_path = BASE_DIR / f"IV_4_PCA_{sigma_min}분.png"
+fig.savefig(output_path, dpi=200, bbox_inches="tight")
+plt.close(fig)
 ```
 
 그래프에서 점 하나는 학생 한 명을 나타내며, 색상은 K-Means를 통해 분류된 군집을 의미한다.
