@@ -2,13 +2,49 @@
 2021059570 물리학과 나종우 AI+X: 딥러닝 기말 프로젝트
 
 
+
 ## 목차
-1. Proposal
-2. Datasets
-3. Methodology
-4. Evaluation & Analysis
-5. Related Work
-6. Conclusion
+
+1. [I. Proposal](#i-proposal)
+   - 연구 동기
+   - 연구 목표
+
+2. [II. Datasets](#ii-datasets)
+   - 시뮬레이션의 기본 규칙
+   - 소변기 선택에 영향을 주는 요소
+   - 시간대별 방문 패턴
+   - 데이터 생성 환경
+   - 이용 기록 데이터
+   - 이용자별 행동 특성
+   - 데이터 활용 목적
+
+3. [III. Methodology](#iii-methodologyk-means-알고리즘-소개적용방법)
+   - K-Means 알고리즘 원리
+   - 방문 시간 생성 및 소변기 선택 시뮬레이션
+   - 이용자별 Feature 계산
+   - 데이터 표준화 및 K-Means 적용
+   - 군집 평가 및 PCA 시각화
+   - 전체 코드
+
+4. [IV. Evaluation & Analysis](#iv-evaluation--analysis)
+   - 시뮬레이션 결과 비교
+   - K-Means 군집 분석
+   - 군집별 행동 특성 분석
+   - PCA를 이용한 군집 분포 비교
+
+5. [V. Related Work](#v-related-work)
+   - 개인 공간과 대인 거리
+   - 공중화장실에서의 소변기 선택 행동
+   - 개인 공간 침범과 이용 시간의 변화
+   - References
+
+6. [VI. Conclusion](#vi-conclusion)
+   - 연구 결과 요약
+   - 주요 결과
+   - 현실적 의미
+   - 연구의 한계 및 향후 개선 방향
+   - 마무리
+
 
 ## I. Proposal
 
