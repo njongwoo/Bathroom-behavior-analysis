@@ -415,20 +415,25 @@ intervals[chosen].append(
 마지막으로 각 학생의 방문 시간, 실제 이용 시작 시간, 대기 시간, 선택한 소변기 번호 및 주변 소변기의 점유 상태를 기록한다.
 
 ```python
+
 records.append({
     "day": day,
     "user_id": int(student + 1),
     "visit_time": arrival,
-    "start_time": start,
-    "waiting_time": start - arrival,
-    "selected_urinal": chosen + 1,
-    "selected_distance": chosen + 1,
-    "occupied_count": sum(occupied),
-    "nearest_selection": int(chosen == choices.min()),
-    "adjacent_count": int(nearby[pos]),
-    "avoid_opportunity": opportunity,
-    "avoided": int(opportunity and nearby[pos] == 0)
+    "start_time": start_time,
+    "waiting_time": start_time - arrival,
+    "selected_urinal": selected_urinal + 1,
+    "selected_distance": selected_urinal + 1,
+    "occupied_count": int(sum(occupied_at_arrival)),
+    "nearest_selection": int(
+        selected_urinal == int(available_choices.min())
+    ),
+    "adjacent_count": int(adjacent_counts[selected_position]),
+    "avoid_opportunity": avoidance_opportunity,
+    "avoided": avoided,
+    "usage_duration": DURATION,
 })
+
 ```
 
 이 과정을 모든 학생의 방문에 반복하여 최종 방문 기록을 생성한다. 각 기록에는 학생의 선택 결과뿐 아니라 당시의 혼잡 상태와 대기 시간도 함께 저장된다.
