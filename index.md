@@ -477,9 +477,6 @@ X = StandardScaler().fit_transform(valid[FEATURES])
 표준화된 Feature를 이용하여 K-Means 알고리즘을 적용한다. 군집 개수에 따라 분류 결과가 달라지므로, K를 2부터 5까지 변경하며 각각의 실루엣 점수를 계산한다.
 
 ```python
-from sklearn.cluster import KMeans
-from sklearn.metrics import silhouette_score
-
 scores = {}
 
 for k in range(2, 6):
@@ -488,7 +485,12 @@ for k in range(2, 6):
         random_state=42,
         n_init=20
     ).fit_predict(X)
-'''
+
+    scores[k] = silhouette_score(X, labels)
+
+best_k = max(scores, key=scores.get)
+```
+
 이 과정을 통해 각 학생에게 군집 번호가 부여되며, 비슷한 선택 행동을 보이는 학생들끼리 같은 군집으로 분류된다.
 
 #### ④ 군집 평가 및 PCA 시각화
