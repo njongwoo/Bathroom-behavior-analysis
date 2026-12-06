@@ -360,6 +360,39 @@ pos = choice_rng.choice(len(choices), p=probs)
 chosen = int(choices[pos])
 ```
 
+**(6) 소변기 점유 상태 갱신 및 방문 기록 저장**
+
+학생이 소변기를 선택하면 해당 소변기는 60초 동안 사용 중인 상태가 되며 이용이 끝나는 시각을 기록하여 이후 방문하는 학생이 해당 소변기를 다시 선택할 수 있도록 한다.
+
+```python
+available_at[chosen] = start + DURATION
+
+intervals[chosen].append(
+    (start, start + DURATION)
+)
+```
+
+마지막으로 각 학생의 방문 시간, 실제 이용 시작 시간, 대기 시간, 선택한 소변기 번호 및 주변 소변기의 점유 상태를 기록한다.
+
+```python
+records.append({
+    "day": day,
+    "user_id": int(student + 1),
+    "visit_time": arrival,
+    "start_time": start,
+    "waiting_time": start - arrival,
+    "selected_urinal": chosen + 1,
+    "selected_distance": chosen + 1,
+    "occupied_count": sum(occupied),
+    "nearest_selection": int(chosen == choices.min()),
+    "adjacent_count": int(nearby[pos]),
+    "avoid_opportunity": opportunity,
+    "avoided": int(opportunity and nearby[pos] == 0)
+})
+```
+
+이 과정을 모든 학생의 방문에 반복하여 최종 방문 기록을 생성한다. 각 기록에는 학생의 선택 결과뿐 아니라 당시의 혼잡 상태와 대기 시간도 함께 저장된다.
+
 #### ② 이용자별 Feature 계산
 
 시뮬레이션으로 생성한 2,000건의 방문 기록을 바탕으로 각 학생의 평균 선택 거리, 인접 이용자 회피 비율, 가까운 소변기 선택 비율을 계산한다.
