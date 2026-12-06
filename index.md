@@ -670,10 +670,40 @@ PCA를 이용하면 세 가지 Feature로 구성된 데이터를 2차원으로 �
 
 
 
+## V. Related Work
+
 
 ## V. Related Work
 
-관련 연구 및 참고 문헌을 조사할 예정.
+본 프로젝트에서는 사람들의 공간 선택 행동과 개인 공간에 관한 기존 연구를 참고하여 시뮬레이션의 설계 근거를 마련하였다.
+
+**1. 개인 공간과 대인 거리 (Proxemics)**
+
+Watson과 Graves(1966)는 서로 다른 문화적 배경을 가진 사람들의 대인 거리와 공간 이용 행동을 관찰하였다. 연구 결과, 아랍인과 미국인 사이에서 대인 거리와 공간 이용 방식에 차이가 나타났다.
+
+이 연구는 사람마다 주변 사람과의 거리를 인식하고 공간을 이용하는 방식이 다를 수 있다는 점을 보여주며 본 프로젝트에서는 이러한 점을 반영하여 학생마다 서로 다른 거리 선호도를 설정하였다.
+
+**2. 공중화장실에서의 소변기 선택 행동**
+
+Reid와 Novak(1975)은 공중화장실에서 남성 이용자들의 소변기 선택 행동을 관찰하였다. 연구 결과, 대부분의 이용자는 다른 사람이 사용 중인 소변기와 일정한 간격을 유지하려는 경향을 보였다.
+
+이는 주변 소변기의 점유 상태가 이용자의 선택에 영향을 줄 수 있음을 보여주며 본 프로젝트에서는 이러한 행동을 반영하기 위해 인접 소변기의 점유 상태를 고려하고, 학생마다 서로 다른 인접 이용자 회피 성향을 부여하였다.
+
+**3. 개인 공간 침범과 이용 시간의 변화**
+
+Middlemist, Knowles, Matter(1976)는 공중화장실에서 다른 이용자와의 거리가 소변을 보는 행동에 미치는 영향을 조사하였다. 연구 결과, 다른 이용자가 가까이 있을수록 소변을 보기 시작하기까지 걸리는 시간은 증가하고, 실제 소변을 보는 시간은 감소하는 경향이 나타났다.
+
+현재 프로젝트에서는 소변기 점유 시간을 60초로 고정하고 있지만, 이 연구를 참고하면 주변 이용자의 존재에 따라 이용 시작까지의 지연 시간과 실제 이용 시간을 구분하여 설정할 수 있으며 향후에는 이러한 요소를 시뮬레이션에 추가하여 이용자의 행동과 소변기 점유 상태를 더욱 현실적으로 반영할 수 있을 것이다.
+
+
+### References
+
+1. Watson, O. M., & Graves, T. D. (1966). Quantitative Research in Proxemic Behavior. *American Anthropologist*, 68(4), 971–985. https://doi.org/10.1525/aa.1966.68.4.02a00070
+
+2. Reid, E., & Novak, P. (1975). Personal Space: An Unobtrusive Measures Study. *Bulletin of the Psychonomic Society*, 5(3), 265–266. https://doi.org/10.3758/BF03337629
+
+3. Middlemist, R. D., Knowles, E. S., & Matter, C. F. (1976). Personal Space Invasions in the Lavatory: Suggestive Evidence for Arousal. *Journal of Personality and Social Psychology*, 33(5), 541–546. https://doi.org/10.1037/0022-3514.33.5.541
+
 
 ## VI. Conclusion
 
