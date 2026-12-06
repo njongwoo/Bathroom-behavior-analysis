@@ -470,7 +470,7 @@ valid = features.dropna(subset=FEATURES).copy()
 X = StandardScaler().fit_transform(valid[FEATURES])
 ```
 
-회피 기회가 없는 학생은 군집 분석에서 제외한다. 표준화된 데이터는 이후 K-Means의 입력값으로 사용한다.
+회피 기회가 없는 학생은 군집 분석에서 제외하며 표준화된 데이터는 이후 K-Means의 입력값으로 사용한다.
 
 **(2) K-Means 적용 및 군집 개수 결정**
 
@@ -488,6 +488,7 @@ for k in range(2, 6):
         random_state=42,
         n_init=20
     ).fit_predict(X)
+
 
 #### ④ 군집 평가 및 PCA 시각화
 
