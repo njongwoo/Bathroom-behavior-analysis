@@ -243,18 +243,19 @@
 
 | Feature | 설명 |
 |---|---|
+| day | 방문 날짜 번호 (1~20일) |
 | user_id | 가상 이용자를 구분하는 고유 번호 |
-| visit_id | 개별 방문 기록 번호 |
 | visit_time | 화장실에 도착한 시간 |
-| time_slot | 방문 시간대 |
-| occupied_1 ~ occupied_5 | 각 소변기의 점유 상태 (0: 비어 있음, 1: 사용 중) |
-| occupied_count | 이용자가 도착했을 때 사용 중인 소변기의 개수 |
-| occupancy_rate | 전체 소변기 중 사용 중인 소변기의 비율 |
+| start_time | 실제 소변기 이용을 시작한 시간 |
+| waiting_time | 도착 후 실제 이용을 시작하기까지 기다린 시간 |
 | selected_urinal | 최종적으로 선택한 소변기 번호 (1~5) |
-| selected_distance | 출입구에서 선택한 소변기까지의 거리 |
-| adjacent_occupied | 선택한 소변기의 인접 소변기 점유 여부 |
-| usage_duration | 소변기를 이용한 시간 |
-| waiting_time | 도착 후 소변기를 선택하기까지 기다린 시간 |
+| selected_distance | 선택한 소변기의 위치 번호 (1~5, 출입구에서 가까운 순서) |
+| occupied_count | 이용자가 도착했을 때 사용 중인 소변기의 개수 |
+| nearest_selection | 가장 가까운 빈 소변기를 선택했는지 여부 (0 또는 1) |
+| adjacent_count | 선택한 소변기의 인접 소변기 중 사용 중인 개수 |
+| avoid_opportunity | 인접 이용자를 피할 수 있는 선택 기회가 있었는지 여부 (0 또는 1) |
+| avoided | 회피 기회가 있었을 때 실제로 인접 이용자가 없는 소변기를 선택했는지 여부 (0 또는 1) |
+| usage_duration | 소변기 이용 시간 (초) |
 
 ## 5. 이용자별 행동 특성 (User Feature Dataset)
 
