@@ -2,7 +2,7 @@
 2021059570 물리학과 나종우 AI+X: 딥러닝 기말 프로젝트
 
 [발표 영상 시청하기](https://youtu.be/sSbvuIktyIo)
-
+https://youtu.be/sSbvuIktyIo
 
 ## 목차
 
