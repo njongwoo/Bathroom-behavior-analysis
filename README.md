@@ -1,25 +1,64 @@
 # AI를 활용한 공중화장실 소변기 선택 행동 패턴 분석
-******이해하기 쉬운 문장으로 재작성**********
-AI+X: Deep Learning — Final Project
+2021059570 물리학과 나종우 AI+X: 딥러닝 기말 프로젝트
+
+[발표 영상 시청하기](https://youtu.be/sSbvuIktyIo)
+https://youtu.be/sSbvuIktyIo
 
 ## 목차
-1. Proposal
-2. Datasets
-3. Methodology
-4. Evaluation & Analysis
-5. Related Work
-6. Conclusion
+
+1. [I. Proposal](#i-proposal)
+   - 연구 동기
+   - 연구 목표
+
+2. [II. Datasets](#ii-datasets)
+   - 시뮬레이션의 기본 규칙
+   - 소변기 선택에 영향을 주는 요소와 혼잡도 지표
+   - 시간대별 방문 패턴
+   - 데이터 생성 환경
+   - 이용 기록 데이터
+   - 이용자별 행동 특성
+   - 데이터 활용 목적
+
+3. [III. Methodology](#iii-methodologyk-means-알고리즘-소개적용방법)
+   - K-Means 알고리즘 원리
+   - 방문 시간 생성 및 소변기 선택 시뮬레이션
+   - 이용자별 Feature 계산
+   - 데이터 표준화 및 K-Means 적용
+   - 군집 평가 및 PCA 시각화
+   - 전체 코드
+
+4. [IV. Evaluation & Analysis](#iv-evaluation--analysis)
+   - 시뮬레이션 결과 비교
+   - K-Means 군집 분석
+   - 군집별 행동 특성 분석
+   - PCA를 이용한 군집 분포 비교
+
+5. [V. Related Work](#v-related-work)
+   - 개인 공간과 대인 거리
+   - 공중화장실에서의 소변기 선택 행동
+   - 개인 공간 침범과 이용 시간의 변화
+   - References
+
+6. [VI. Conclusion](#vi-conclusion)
+   - 연구 결과 요약
+   - 주요 결과
+   - 현실적 의미
+   - 연구의 한계 및 향후 개선 방향
+   - 마무리
+   - contribution
+
 
 ## I. Proposal
 
 ### 연구 동기
+
 공중화장실에서 사람들은 여러 개의 소변기 중 하나를 선택한다. 이때 단순히 비어 있는 소변기를 선택하는 것이 아니라, 출입구와의 거리나 주변 소변기가 사용중인지 등 여러 가지 상황을 고려할 수 있다.
 
 예를 들어, 어떤 사람은 출입구에서 가장 가까운 소변기를 선호할 수 있고, 다른 사람은 주변에 다른 이용자가 없는 소변기를 선택하려 할 수 있다. 또한 화장실이 혼잡한 상황에서는 평소와 다른 선택을 할 수도 있다.
 
 이처럼 일상적인 행동에도 사람마다 서로 다른 선택 경향이 존재할 수 있다는 점에 관심을 갖게 되었다.
 
-![공중화장실 소변기 선택 상황](./그림2.jpeg)
+![소변기 선택 상황](./소변기와%20숫자%20아이콘%20라인업.png)
 
 *그림 1. 공중화장실 이용자의 소변기 선택 상황*
 
@@ -41,21 +80,55 @@ AI+X: Deep Learning — Final Project
 
 # II. Datasets
 
-## 1. 소변기 선택에 영향을 주는 요소 (Features)
+## 1. 시뮬레이션의 기본 규칙 (Simulation Rules)
 
-본 프로젝트에서는 이용자가 소변기를 선택할 때 다음 세 가지 요소를 고려하도록 설정하였다.
+이번 프로젝트에서는 학생들이 화장실에 도착해 소변기를 선택하고 이용을 마치는 과정을 컴퓨터로 재현한다. 이를 위해 다음과 같은 규칙을 설정한다.
 
-| Feature | 설명 |
+① 화장실 구조
+
+화장실에는 총 5개의 소변기가 일렬로 배치되어 있고 소변기에는 출입구에서 가까운 순서대로 1번부터 5번까지 번호를 부여한다.
+
+② 학생들의 방문
+
+가상의 학생 100명이 각각 20번씩 화장실을 방문하여 총 2,000번의 방문 기록을 생성한다.
+
+각 방문 시간은 무작위로 생성하며(정규분포 기반) 학생들의 방문은 생성된 시간 순서대로 진행된다.
+
+③ 소변기 선택
+
+학생이 도착하면 현재 비어 있는 소변기들을 확인하고 이미 사용 중인 소변기는 선택할 수 없다.
+
+학생은 출입구와의 거리와 바로 옆 소변기의 점유 상태를 고려하여 빈 소변기 중 하나를 선택한다.
+
+④ 이용 및 점유 상태
+
+학생이 소변기를 선택하면 해당 소변기는 즉시 사용 중으로 변경되고 60초간 이용한다. 이용을 마치면 소변기는 다시 비어 있음으로 변경된다.
+
+새로운 학생이 도착하면 이전 학생들의 이용 상태가 반영된 상태에서 소변기를 선택하고 모든 소변기가 사용 중이라면 빈 소변기가 생길 때까지 기다린다.
+
+대기 중인 학생이 여러 명이면 먼저 기다리기 시작한 학생부터 빈 소변기를 선택한다.
+
+⑤ 시뮬레이션 반복
+
+학생의 도착, 소변기 선택, 이용 종료에 따라 점유 상태를 계속 갱신한다.
+
+이 과정을 모든 학생의 방문이 끝날 때까지 반복하고 각 방문에서 발생한 선택과 점유 상태를 기록한다.
+
+## 2. 소변기 선택에 영향을 주는 요소와 혼잡도 지표 (Simulation variables)
+
+본 프로젝트에서는 소변기 선택에 영향을 주는 조건과 시뮬레이션 과정에서 나타나는 혼잡도를 함께 살펴본다
+
+| Variable/요소 | 설명 |
 |---|---|
 | Entrance Distance | 출입구에서 각 소변기까지의 거리 |
 | Occupancy Status | 각 소변기가 현재 사용 중인지 여부 |
-| Overall Congestion | 화장실 전체 소변기 중 사용 중인 소변기의 비율 |
+| Overall Congestion | 이용자가 도착했을 때 소변기 3개 이상이 사용 중이었던 방문의 비율 |
 
 ### ① 출입구와의 거리 (Entrance Distance)
 
-각 소변기는 출입구로부터 서로 다른 거리에 위치한다고 가정한다.
+각 소변기는 출입구에서 가까운 순서대로 1번부터 5번까지 번호를 부여한다. 본 프로젝트에서는 실제 거리값 대신 소변기의 위치 번호를 상대적인 거리 지표로 사용한다.
 
-이용자는 출입구에서 가까운 소변기를 선택할 수도 있고, 조금 더 먼 소변기를 선택할 수도 있다. 이를 통해 거리가 소변기 선택에 미치는 영향을 분석한다.
+이용자는 출입구에서 가까운 소변기를 선택할 수도 있고, 조금 더 먼 소변기를 선택할 수도 있다. 이를 통해 거리 선호도가 소변기 선택에 미치는 영향을 분석한다.
 
 ### ② 개별 소변기의 점유 상태 (Occupancy Status)
 
@@ -70,28 +143,26 @@ AI+X: Deep Learning — Final Project
 
 ### ③ 전체 혼잡도 (Overall Congestion)
 
-전체 혼잡도는 화장실에 설치된 5개의 소변기 중 현재 사용 중인 소변기의 비율을 의미한다.
+본 프로젝트에서는 이용자가 도착했을 때 사용 중인 소변기의 개수를 기록하여 화장실의 혼잡도를 파악한다.
 
-예를 들어, 5개 중 2개가 사용 중이라면 전체 혼잡도는 40%이다.
+결과 분석에서는 전체 방문 기록 중 3개 이상의 소변기가 사용 중이었던 경우의 비율을 혼잡도 지표로 사용한다.
 
-전체 혼잡도는 개별 소변기의 점유 상태를 바탕으로 계산하며, 이용자의 방문 시간과 이용 시간이 서로 겹치는 정도에 따라 달라진다.
+이를 통해 방문 시간의 집중 정도에 따라 화장실의 혼잡도가 어떻게 달라지는지 비교한다.
 
-따라서 시간대별 방문 패턴과 이용 시간을 함께 고려하여 화장실 전체의 혼잡도를 시뮬레이션한다.
+## 3. 시간대별 방문 패턴 (Time Distribution)
 
-## 2. 시간대별 방문 패턴 (Time Distribution)
 
-대학 캠퍼스에서는 수업 시간과 공강 시간에 따라 화장실 이용자가 몰리는 정도가 달라질 수 있다.
+대학 캠퍼스에서는 수업 시간과 공강 시간 등에 따라 화장실 이용자가 특정 시간대에 집중될 수 있다.
 
-본 프로젝트에서는 점심시간인 12시부터 1시 사이에 이용자가 집중되고, 오후 4시부터 5시 사이에는 이용량이 감소하는 상황을 가정하였다.
+본 프로젝트에서는 이러한 방문 시간의 집중 정도를 단순화하여 표현하기 위해 평균 방문 시간을 12시 30분으로 설정하고, 정규분포(Normal Distribution)를 이용해 방문 시간을 생성한다.
 
-이러한 시간대별 방문 패턴을 표현하기 위해 정규분포(Normal Distribution)를 사용한다.
 
 ### ① 정규분포란?
 
 정규분포는 특정한 평균을 중심으로 데이터가 모이고, 평균에서 멀어질수록 데이터의 빈도가 줄어드는 분포이다.
 
 예를 들어, 학생들의 화장실 방문 시간이 점심시간에 집중된다고 가정하면 12시 30분 근처에 방문하는 사람이 많고, 오전이나 오후로 갈수록 방문하는 사람이 적어지는 형태를 생각할 수 있다.
-https://njongwoo.github.io/Bathroom-behavior-analysis/normal-distribution.html
+
 
 ### ② 정규분포를 사용하는 이유
 
@@ -99,19 +170,14 @@ https://njongwoo.github.io/Bathroom-behavior-analysis/normal-distribution.html
 
 이러한 여러 요인의 영향을 단순화하여, 특정 시간대를 중심으로 이용자가 모이는 상황을 표현하기 위해 정규분포를 선택하였다.
 
-또한 여러 독립적인 요인이 합쳐지는 현상은 중심극한정리(Central Limit Theorem)를 통해 정규분포와 연결하여 이해할 수 있다.
-
-다만 실제 대학생들의 방문 시간이 반드시 정규분포를 따른다는 의미는 아니며, 본 프로젝트에서 사용하는 정규분포는 시뮬레이션을 위한 가정이다.
 
 ### ③ 방문 시간 생성 모델
 
 이용자의 방문 시간은 다음과 같은 정규분포를 이용하여 생성한다.
 
-t ~ N(12.5, σ²)
-
-- 평균(μ): 12시 30분으로 고정
-- 표준편차(σ): 방문 시간이 평균으로부터 퍼지는 정도를 조절하는 변수
-- 적용 시간 범위: 오전 8시 ~ 오후 6시
+- 평균: 12시 30분으로 고정
+- 표준편차(σ): 방문 시간이 평균으로부터 퍼지는 정도를 조절하는 변수 (단위: 분)
+- 방문 시간 생성: 설정한 평균과 표준편차를 갖는 정규분포에서 무작위로 생성
 
 표준편차를 조절하면 다음과 같은 차이가 나타난다.
 
@@ -121,25 +187,27 @@ t ~ N(12.5, σ²)
 
 **표준편차가 큰 경우**
 
-방문 시간이 오전과 오후로 더 넓게 분산된다. 이용자들의 도착 시간이 서로 달라지면서 이용 시간 구간이 겹치는 정도가 감소하고, 혼잡도도 낮아질 것으로 예상된다.
+방문 시간이 평균인 12시 30분을 중심으로 더 넓게 분산된다. 이용자들의 도착 시간이 서로 달라지면서 이용 시간 구간이 겹치는 정도가 감소하고, 혼잡도도 낮아질 것으로 예상된다.
 
-### ④ 큰수의 법칙과 데이터 생성
+<iframe
+  src="./normal-distribution.html"
+  width="100%"
+  height="650"
+  style="border: none;"
+  title="방문 시간 정규분포 시뮬레이션">
+</iframe>
 
-정규분포를 이용해 생성한 데이터는 무작위적인 특성을 가진다. 따라서 방문 기록이 적을 때는 실제 생성된 시간 분포가 정규분포의 형태와 다소 다르게 나타날 수 있다.
 
-하지만 방문 기록을 충분히 많이 생성하면 각 시간대에 나타나는 방문 비율이 설정한 정규분포의 확률에 점점 가까워지는 경향이 있다.
+### ④ 큰 수의 법칙과 데이터 생성
 
-이것은 큰수의 법칙(Law of Large Numbers)으로 설명할 수 있다.
+큰 수의 법칙(Law of Large Numbers)은 동일한 확률분포에서 표본을 반복 추출할수록 표본평균이나 특정 구간의 비율이 이론적인 값에 가까워지는 현상이다.
 
-예를 들어 동전을 10번 던지면 앞면이 나오는 비율이 50%와 크게 다를 수 있지만, 10,000번 던지면 앞면의 비율은 50%에 가까워지는 경향이 있다.
+본 프로젝트에서는 정규분포를 이용해 가상 이용자들의 방문 시간을 무작위로 생성한다. 충분한 방문 기록을 생성하면 시간대별 방문 비율이 설정한 정규분포의 확률에 가까워지는 경향을 보인다.
 
-마찬가지로 본 프로젝트에서도 충분한 방문 기록을 생성하면 설정한 시간대별 방문 분포가 보다 안정적으로 나타날 것으로 기대할 수 있다.
+이를 바탕으로 총 2,000건의 방문 기록을 생성하고, 표준편차를 15분, 25분, 60분으로 변화시키면서 방문 시간의 집중 정도에 따른 혼잡도와 이용자 선택 행동을 분석한다.
 
-이를 통해 표준편차를 변화시키면서 이용자의 방문 시간이 집중되거나 분산되는 정도가 실제 화장실 혼잡도에 어떤 영향을 미치는지 비교하고자 한다.
 
-## 3. 데이터 생성 환경 (Dataset Overview)
-
-본 프로젝트에서는 한양대학교 서울캠퍼스의 남학생 재학생을 가상의 이용자 집단으로 설정하였다.
+## 4. 데이터 생성 환경 (Dataset Overview)
 
 실제 학생들의 개인정보나 화장실 이용 기록을 수집하는 대신, 가상의 이용자 100명을 생성하고 각 이용자가 20회씩 화장실을 방문하는 상황을 시뮬레이션한다.
 
@@ -147,13 +215,13 @@ t ~ N(12.5, σ²)
 
 | 항목 | 설정 |
 |---|---|
-| 분석 대상 | 한양대학교 서울캠퍼스 남학생을 가정한 가상 이용자 |
+| 분석 대상 | 남자 대학생을 가정한 가상 이용자 |
 | 이용자 수 | 100명 |
 | 1인당 방문 횟수 | 20회 |
 | 전체 이용 기록 | 2,000건 |
 | 소변기 개수 | 5개 |
 
-## 4. 이용 기록 데이터 (Visit Dataset)
+## 5. 이용 기록 데이터 (Visit Dataset)
 
 각 이용자의 방문 상황을 개별적으로 기록하여 총 2,000건의 데이터를 생성한다.
 
@@ -161,42 +229,40 @@ t ~ N(12.5, σ²)
 
 | Feature | 설명 |
 |---|---|
+| day | 방문 날짜 번호 (1~20일) |
 | user_id | 가상 이용자를 구분하는 고유 번호 |
-| visit_id | 개별 방문 기록 번호 |
 | visit_time | 화장실에 도착한 시간 |
-| time_slot | 방문 시간대 |
-| occupied_1 ~ occupied_5 | 각 소변기의 점유 상태 (0: 비어 있음, 1: 사용 중) |
-| occupied_count | 이용자가 도착했을 때 사용 중인 소변기의 개수 |
-| occupancy_rate | 전체 소변기 중 사용 중인 소변기의 비율 |
+| start_time | 실제 소변기 이용을 시작한 시간 |
+| waiting_time | 도착 후 실제 이용을 시작하기까지 기다린 시간 |
 | selected_urinal | 최종적으로 선택한 소변기 번호 (1~5) |
-| selected_distance | 출입구에서 선택한 소변기까지의 거리 |
-| adjacent_occupied | 선택한 소변기의 인접 소변기 점유 여부 |
-| usage_duration | 소변기를 이용한 시간 |
-| waiting_time | 도착 후 소변기를 선택하기까지 기다린 시간 |
+| selected_distance | 선택한 소변기의 위치 번호 (1~5, 출입구에서 가까운 순서) |
+| occupied_count | 이용자가 도착했을 때 사용 중인 소변기의 개수 |
+| nearest_selection | 가장 가까운 빈 소변기를 선택했는지 여부 (0 또는 1) |
+| adjacent_count | 선택한 소변기의 인접 소변기 중 사용 중인 개수 |
+| avoid_opportunity | 인접 이용자를 피할 수 있는 선택 기회가 있었는지 여부 (0 또는 1) |
+| avoided | 회피 기회가 있었을 때 실제로 인접 이용자가 없는 소변기를 선택했는지 여부 (0 또는 1) |
+| usage_duration | 소변기 이용 시간 (초) |
 
-소변기의 점유 상태는 다른 이용자의 이용 시간이 서로 겹치는지를 기준으로 계산한다. 모든 소변기가 사용 중인 경우에는 빈 소변기가 생길 때까지 기다리는 상황을 고려한다.
+## 6. 이용자별 행동 특성 (User Feature Dataset)
 
-## 5. 이용자별 행동 특성 (User Feature Dataset)
-
-개별 방문 기록만으로는 이용자마다 반복적으로 나타나는 선택 경향을 비교하기 어렵다.
-
-따라서 각 이용자의 20회 방문 기록을 바탕으로 행동 특성을 계산하고, 이를 별도의 데이터셋으로 구성한다.
+개별 방문 기록만으로는 이용자마다 반복적으로 나타나는 선택 경향을 비교하기 어렵기에 각 이용자의 20회 방문 기록을 바탕으로 행동 특성을 계산하고, 이를 별도의 데이터셋으로 구성한다.
 
 | Feature | 설명 | 분석 목적 |
 |---|---|---|
-| avg_distance | 선택한 소변기까지의 평균 거리 | 가까운 위치를 선호하는 경향 |
+| avg_distance | 선택한 소변기 위치 번호의 평균 | 출입구에서 가까운 위치를 선호하는 경향 |
 | adjacent_avoidance_rate | 인접 소변기를 피할 수 있는 상황에서 다른 이용자와 떨어진 소변기를 선택한 비율 | 주변 이용자를 회피하는 경향 |
 | nearest_selection_rate | 가장 가까운 빈 소변기를 선택한 비율 | 거리 중심의 선택 경향 |
 
+
 이러한 Feature를 통해 이용자마다 서로 다른 선택 행동을 수치적으로 비교할 수 있다.
 
-## 6. 데이터 활용 목적 (Data Usage)
+## 7. 데이터 활용 목적 (Data Usage)
 
 생성된 데이터는 두 가지 목적으로 활용한다.
 
-**① 시간대별 혼잡도 분석**
+**① 혼잡 환경별 혼잡도 분석**
 
-정규분포의 표준편차를 조절하여 이용자들의 방문 시간이 집중되거나 분산되는 상황을 구현한다. 이후 동시에 사용 중인 소변기의 개수와 점유율을 계산하여 시간대별 혼잡도 변화를 분석한다.
+정규분포의 표준편차를 조절하여 이용자들의 방문 시간이 집중되거나 분산되는 상황을 구현한다. 이후 각 이용자가 도착했을 때 사용 중인 소변기의 개수와 대기 발생 여부를 기록하여 혼잡 환경에 따른 차이를 비교한다.
 
 **② 이용자 행동 패턴 분석**
 
@@ -204,131 +270,583 @@ t ~ N(12.5, σ²)
 
 분석에 앞서 각 Feature의 크기와 단위 차이를 줄이기 위해 데이터 표준화를 진행한다.
 
-## 7. 데이터셋의 한계 (Limitations)
 
-본 프로젝트에서 생성한 데이터는 실제 한양대학교 학생들의 화장실 이용 기록이 아닌 가상 시뮬레이션 데이터이다.
-
-시간대별 이용 패턴과 개인별 선택 성향은 시뮬레이션을 위해 설정한 가정에 기반한다. 따라서 분석 결과를 실제 한양대학교 학생들의 행동 특성으로 일반화할 수는 없다.
-
-본 프로젝트의 목적은 이러한 가상의 환경에서 다양한 소변기 선택 행동을 구현하고, 인공지능을 활용하여 그 안에 나타나는 행동 패턴을 분석하는 데 있다.
 ## III. Methodology(K-Means 알고리즘 소개/적용방법)
 
-1. K-means 알고리즘 원리:
-2. 프로젝트에 적용 방법: 
+### 1. K-Means 알고리즘 원리
 
-## IV. Evaluation & Analysis
-실험가상 이용자 100명 -> 인당 20번 (소변기 4개 일렬 배치)
+본 프로젝트에서는 이용자들의 소변기 선택 행동을 분류하기 위해 K-Means 알고리즘을 사용한다. K-Means는 데이터 사이의 거리를 기준으로 비슷한 특징을 가진 데이터들을 K개의 군집으로 묶는 비지도학습 알고리즘이다.
 
-from pathlib import Path
+각 이용자의 평균 선택 위치, 인접 이용자 회피 비율, 가까운 소변기 선택 비율을 Feature로 사용한다. 이 값들을 표준화한 후 K-Means를 적용하여 비슷한 선택 경향을 가진 이용자들을 분류한다.
 
-import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
+### 2. 시뮬레이션 및 알고리즘 구현
 
-N_USERS = 100
-VISITS_PER_USER = 20
-N_URINALS = 4
-SEED = 2026
-OUTPUT_DIR = Path(__file__).resolve().parent
-rng = np.random.default_rng(SEED)
+#### ① 방문 시간 생성 및 소변기 선택 시뮬레이션
 
-distances = np.arange(1, N_URINALS + 1, dtype=float)
-records = []
-for user_id in range(1, N_USERS + 1):
-    distance_weight = float(rng.uniform(0.1, 1.8))
-    privacy_weight = float(rng.uniform(0.0, 3.0))
-    for visit in range(1, VISITS_PER_USER + 1):
-        busy = bool(rng.random() < 0.4)
-        occupancy_probability = 0.60 if busy else 0.20
-        occupied = rng.random(N_URINALS) < occupancy_probability
 
-        # Model immediate choice among free urinals only; no waiting model.
-        # Resample a rare fully occupied scene, so a legal choice exists.
-        while occupied.all():
-            occupied = rng.random(N_URINALS) < occupancy_probability
+**(1) 기본 환경 설정**
 
-        adjacent_occupied = np.array([
-            int((j > 0 and occupied[j-1]) or
-                (j < N_URINALS-1 and occupied[j+1]))
-            for j in range(N_URINALS)
-        ])
+학생 100명이 20일 동안 하루에 한 번씩 방문하는 상황에 소변기는 총 5개이며, 이용 시간은 60초로 고정한다. 또한 일렬의 양끝 소변기의 경우에는 인접 소변기가 한 개인 점을 감안하였다.
 
-        scores = -distance_weight * distances - privacy_weight * adjacent_occupied
-        scores[occupied] = -np.inf
-        # Softmax expresses stochastic choice; it does not learn from real people.
-        free = ~occupied
-        shifted = scores[free] - max(scores[free])
-        probs = np.exp(shifted) / np.exp(shifted).sum()
-        selected = int(rng.choice(np.flatnonzero(free), p=probs))
-        nearest_free = int(np.flatnonzero(free)[0])
+```python
+N_STUDENTS = 100
+N_DAYS = 20
+N_URINALS = 5
+DURATION = 60
 
-        records.append({
-            "user_id": user_id,
-            "visit": visit,
-            "busy_period": int(busy),
-            "occupied_1": int(occupied[0]),
-            "occupied_2": int(occupied[1]),
-            "occupied_3": int(occupied[2]),
-            "occupied_4": int(occupied[3]),
-            "occupied_count": int(occupied.sum()),
-            "selected_urinal": selected + 1,
-            "selected_distance": int(distances[selected]),
-            "selected_adjacent_occupied": int(adjacent_occupied[selected]),
-            "chose_nearest_available": int(selected == nearest_free),
-        })
+SIGMAS = [15, 25, 60]
+MEAN_TIME = 12.5 * 3600
 
-visits = pd.DataFrame.from_records(records)
-summary = (
-    visits.groupby("user_id", as_index=False)
-    .agg(
-        mean_selected_distance=("selected_distance", "mean"),
-        adjacent_occupied_choice_rate=("selected_adjacent_occupied", "mean"),
-        nearest_available_choice_rate=("chose_nearest_available", "mean"),
-        mean_occupied_count=("occupied_count", "mean"),
+NEIGHBORS = [
+    [1],
+    [0, 2],
+    [1, 3],
+    [2, 4],
+    [3]
+]
+
+```
+방문 시간의 표준편차는 15분, 25분, 60분으로 설정해 세 가지 혼잡 환경을 비교한다.
+
+**(2) 학생별 선호도 설정**
+
+학생마다 소변기를 선택하는 기준이 다르다고 가정하고 이를 반영하기 위해 출입구와의 거리 선호도와 인접 이용자 회피 성향을 각각 설정한다. 각 학생에게 서로 다른 값을 부여하며, 한 학생의 선호도는 20일 동안 유지한다.
+
+```python
+PREFERENCE_RNG = np.random.default_rng(42)
+
+DISTANCE_PREF = PREFERENCE_RNG.uniform(0.2, 1.2, N_STUDENTS)
+NEIGHBOR_PREF = PREFERENCE_RNG.uniform(0.4, 2.5, N_STUDENTS)
+```
+
+**(3) 방문 시간 생성**
+
+학생들의 방문 시간은 평균이 12시 30분이고 표준편차에 따라서 방문시간의 집중도가 변하는 정규분포를 기반으로 생성한다. 
+
+```python
+ARRIVAL_Z = np.random.default_rng(1042).standard_normal(
+    (N_DAYS, N_STUDENTS)
+)
+```
+세 가지 혼잡 환경을 비교할 때 동일한 난수 값을 사용하여 표준편차에 따른 차이만 비교할 수 있도록 하며 난수에 표준편차를 적용하여 실제 방문 시간을 계산한다.
+
+```python
+arrivals = MEAN_TIME + sigma_min * 60 * ARRIVAL_Z[day - 1]
+```
+
+**(4) 소변기 점유 상태 확인 및 대기 처리**
+
+학생이 도착하면 각 소변기의 현재 점유 상태를 확인하며 모든 소변기가 사용 중인 경우에는 가장 먼저 이용이 끝나는 소변기가 비워질 때까지 기다린다.
+
+```python
+for student in np.argsort(arrivals):
+    arrival = float(arrivals[student])
+
+    occupied_at_arrival = [
+        int(any(start <= arrival < end for start, end in intervals[u]))
+        for u in range(N_URINALS)
+    ]
+
+    start_time = max(arrival, float(available_at.min()))
+    available_choices = np.flatnonzero(
+        available_at <= start_time + 1e-9
     )
+```
+
+available_at은 각 소변기를 다시 사용할 수 있는 시간을 저장한다. occupied_at_arrival은 학생이 도착한 시점에 각 소변기가 사용 중이었는지를 나타낸다. 모든 소변기가 사용 중이라면 가장 먼저 이용이 끝나는 소변기가 비워질 때까지 기다린다.
+
+available_choices에는 실제 이용을 시작할 수 있는 시점에 선택 가능한 소변기 번호가 저장된다.
+
+**(5) 인접 이용자 수 계산 및 소변기 선택**
+
+선택 가능한 소변기가 정해지면 각 소변기의 인접 이용자 수를 계산한다. 1번과 5번 소변기는 한쪽에만 인접 소변기가 있으며, 2번부터 4번까지는 양쪽에 인접 소변기가 있다.
+
+```python
+
+adjacent_counts = np.array([
+    sum(
+        available_at[neighbor] > start_time + 1e-9
+        for neighbor in NEIGHBORS[urinal]
+    )
+    for urinal in available_choices
+])
+
+scores = (
+    -DISTANCE_PREF[student] * available_choices
+    -NEIGHBOR_PREF[student] * adjacent_counts
 )
 
-visits.to_csv(OUTPUT_DIR / "synthetic_visits.csv", index=False, encoding="utf-8-sig")
-summary.to_csv(OUTPUT_DIR / "user_features.csv", index=False, encoding="utf-8-sig")
+probabilities = np.exp(scores - scores.max())
+probabilities /= probabilities.sum()
 
-counts = visits["selected_urinal"].value_counts().reindex(range(1, N_URINALS+1), fill_value=0)
-fig, ax = plt.subplots(figsize=(7.5, 4.5))
-ax.bar(counts.index.astype(str), counts.values)
-ax.set(xlabel="Urinal number (1 = nearest entrance)", ylabel="Number of visits",
-       title="Synthetic urinal selection frequency")
-for i, c in enumerate(counts.values):
-    ax.text(i, c+8, f"{c} ({100*c/len(visits):.1f}%)", ha="center", fontsize=9)
-ax.set_ylim(0, max(counts)*1.15)
+selected_position = int(
+    choice_rng.choice(len(available_choices), p=probabilities)
+)
+selected_urinal = int(available_choices[selected_position])
+
+```
+선택 가능한 소변기마다 인접한 소변기 중 사용 중인 개수를 계산한다. 이후 출입구와의 거리 선호도와 인접 이용자 회피 성향을 반영하여 각 소변기의 선택 점수를 계산한다.
+
+계산된 점수를 확률로 변환하여 최종 소변기를 선택한다. 따라서 이용자마다 서로 다른 선호도가 반영되면서도 확률적인 선택이 이루어진다.
+
+
+**(6) 소변기 점유 상태 갱신 및 방문 기록 저장**
+
+학생이 소변기를 선택하면 해당 소변기는 60초 동안 사용 중인 상태가 되며 이용이 끝나는 시각을 기록하여 이후 방문하는 학생이 해당 소변기를 다시 선택할 수 있도록 한다.
+
+```python
+
+occupied_at_choice = int(
+    np.sum(available_at > start_time + 1e-9)
+)
+
+avoidance_opportunity = int(
+    occupied_at_choice > 0 and np.any(adjacent_counts == 0)
+)
+
+avoided = int(
+    avoidance_opportunity and adjacent_counts[selected_position] == 0
+)
+
+end_time = start_time + DURATION
+
+available_at[selected_urinal] = end_time
+
+intervals[selected_urinal].append(
+    (start_time, end_time)
+)
+
+records.append({
+    "day": day,
+    "user_id": int(student + 1),
+    "visit_time": arrival,
+    "start_time": start_time,
+    "waiting_time": start_time - arrival,
+    "selected_urinal": selected_urinal + 1,
+    "selected_distance": selected_urinal + 1,
+    "occupied_count": int(sum(occupied_at_arrival)),
+    "nearest_selection": int(
+        selected_urinal == int(available_choices.min())
+    ),
+    "adjacent_count": int(adjacent_counts[selected_position]),
+    "avoid_opportunity": avoidance_opportunity,
+    "avoided": avoided,
+    "usage_duration": DURATION,
+})
+
+```
+
+학생이 소변기를 선택하면 해당 소변기는 60초 동안 사용 중인 상태가 된다. 이용 종료 시각을 기록하여 이후 방문하는 학생이 해당 소변기의 사용 가능 여부를 확인할 수 있도록 한다.
+
+마지막으로 방문 시간, 실제 이용 시작 시간, 대기 시간, 선택한 소변기 및 당시의 점유 상태와 인접 이용자 회피 여부를 기록한다. 이 과정을 모든 방문에 반복하여 최종 방문 데이터셋을 생성한다.
+
+
+#### ② 이용자별 Feature 계산
+
+시뮬레이션으로 생성한 2,000건의 방문 기록을 바탕으로 각 학생의 평균 선택 위치, 인접 이용자 회피 비율, 가까운 소변기 선택 비율을 계산한다.
+
+
+**(1) 이용자별 방문 기록 정리**
+
+각 학생의 방문 기록을 이용자 ID를 기준으로 그룹화한 이후 각 학생의 평균 선택 위치와 가장 가까운 빈 소변기를 선택한 비율을 계산한다.
+
+```python
+features = visits.groupby("user_id").agg(
+    avg_distance=("selected_distance", "mean"),
+    nearest_selection_rate=("nearest_selection", "mean"),
+    avoid_opportunities=("avoid_opportunity", "sum"),
+    avoided=("avoided", "sum")
+)
+```
+
+`groupby("user_id")`를 통해 동일한 학생의 방문 기록을 하나로 묶는다.
+
+평균 선택 위치와 가장 가까운 소변기 선택 비율은 각각 20번의 방문 기록을 이용해 계산한다. 인접 이용자 회피 기회와 실제 회피 횟수도 함께 집계한다.
+
+
+**(2) 인접 이용자 회피 비율 계산**
+
+인접 이용자 회피 비율은 다른 이용자가 존재하고, 인접 이용자가 없는 소변기를 선택할 수 있었던 경우를 기준으로 계산한다.
+
+```python
+features["adjacent_avoidance_rate"] = (
+    features["avoided"]
+    / features["avoid_opportunities"].replace(0, np.nan)
+)
+```
+
+회피 기회가 한 번도 없었던 학생은 회피 비율을 계산할 수 없으므로 계산 대상에서 제외한다.
+
+
+**(3) 최종 Feature 구성**
+
+앞의 과정을 통해 각 학생의 선택 행동을 세 가지 수치로 표현한다.
+
+| Feature | 의미 |
+|---|---|
+| avg_distance | 평균 선택 소변기 위치 |
+| adjacent_avoidance_rate | 인접 이용자 회피 비율 |
+| nearest_selection_rate | 가장 가까운 빈 소변기 선택 비율 |
+
+이렇게 계산한 세 가지 값이 학생 한 명을 표현하는 Feature Vector가 된다.
+
+예를 들어 한 학생의 Feature Vector는 다음과 같은 형태로 나타낼 수 있다.
+
+`X = (2.1, 0.75, 0.60)`
+
+각 값은 평균 선택 위치, 인접 이용자 회피 비율, 가장 가까운 빈 소변기 선택 비율을 의미한다. 위 숫자는 이해를 돕기 위한 예시이다.
+
+
+#### ③ 데이터 표준화 및 K-Means 적용
+
+세 가지 Feature의 값의 범위가 서로 다르기 때문에 데이터를 표준화한다. 이후 K-Means 알고리즘을 적용하여 비슷한 선택 행동을 보이는 학생들을 분류한다.
+
+
+**(1) Feature 데이터 표준화**
+
+앞서 계산한 세 가지 Feature는 값의 범위와 크기가 서로 다르기 때문에 표준화를 진행한다. 각 Feature의 평균을 0, 표준편차를 1로 변환하여 특정 Feature의 값이 크다는 이유만으로 군집 형성에 더 큰 영향을 주지 않도록 한다.
+
+표준화에는 StandardScaler를 사용하며, 각 Feature의 평균을 0, 표준편차를 1로 변환한다.
+
+```python
+from sklearn.preprocessing import StandardScaler
+
+FEATURES = [
+    "avg_distance",
+    "adjacent_avoidance_rate",
+    "nearest_selection_rate"
+]
+
+valid = features.dropna(subset=FEATURES).copy()
+standardized = StandardScaler().fit_transform(valid[FEATURES])
+```
+
+회피 기회가 없는 학생은 군집 분석에서 제외하며 표준화된 데이터는 이후 K-Means의 입력값으로 사용한다.
+
+
+**(2) K-Means 적용 및 군집 개수 결정**
+
+표준화된 Feature를 이용하여 K-Means 알고리즘을 적용한다. 군집 개수에 따라 분류 결과가 달라지므로, K를 2부터 5까지 변경하며 각각의 실루엣 점수를 계산한다.
+
+```python
+silhouette_scores = {}
+
+for k in range(2, 6):
+    labels = KMeans(
+        n_clusters=k,
+        random_state=42,
+        n_init=20
+    ).fit_predict(standardized)
+
+    silhouette_scores[k] = float(
+        silhouette_score(standardized, labels)
+    )
+
+best_k = max(silhouette_scores, key=silhouette_scores.get)
+
+final_model = KMeans(
+    n_clusters=best_k,
+    random_state=42,
+    n_init=20
+)
+
+valid["cluster"] = final_model.fit_predict(standardized)
+```
+
+이 과정을 통해 각 학생에게 군집 번호가 부여되며, 비슷한 선택 행동을 보이는 학생들끼리 같은 군집으로 분류된다.
+
+
+#### ④ 군집 평가 및 PCA 시각화
+
+실루엣 점수를 이용해 군집 개수에 따른 분류 결과를 비교한다. 이후 PCA를 이용하여 군집을 2차원 그래프로 나타낸다.
+
+**(1) 군집 분류 결과 평가**
+
+③에서 계산한 실루엣 점수를 비교하여 가장 적절한 군집 개수를 결정한다. 실루엣 점수는 각 데이터가 자신이 속한 군집과 다른 군집으로부터 얼마나 잘 구분되는지를 나타낸다.
+
+앞서 계산한 점수 중 가장 높은 값을 가진 K를 최종 군집 개수로 사용한다.
+
+**(2) PCA를 이용한 군집 시각화**
+
+K-Means는 세 가지 Feature를 이용하여 학생들을 분류한다. 이를 2차원 그래프로 표현하기 위해 PCA(주성분 분석)를 적용한다.
+
+PCA는 여러 개의 Feature를 최대한 많은 정보를 유지하면서 더 적은 차원으로 변환하는 방법이다. 이를 통해 세 가지 Feature로 구성된 데이터를 2차원 그래프로 나타낼 수 있다.
+
+```python
+points = PCA(n_components=2).fit_transform(standardized)
+
+fig, ax = plt.subplots(figsize=(7, 5))
+
+ax.scatter(
+    points[:, 0],
+    points[:, 1],
+    c=clustered["cluster"],
+    cmap="tab10",
+    s=38,
+    alpha=0.85,
+)
+
+
+ax.set_xlabel("PC1")
+ax.set_ylabel("PC2")
+ax.set_title(f"PCA - sigma {sigma_min} min")
+ax.grid(alpha=0.2)
+
 fig.tight_layout()
-fig.savefig(OUTPUT_DIR / "urinal_frequency.png", dpi=180)
+
+output_path = BASE_DIR / f"IV_4_PCA_{sigma_min}분.png"
+fig.savefig(output_path, dpi=200, bbox_inches="tight")
 plt.close(fig)
+```
 
-fig, ax = plt.subplots(figsize=(7.5, 4.5))
-ax.scatter(summary["mean_selected_distance"],
-           summary["adjacent_occupied_choice_rate"], alpha=0.7, s=28)
-ax.set(xlabel="Average chosen distance (1–4)",
-       ylabel="Fraction choosing next to occupied urinal",
-       title="Synthetic user behavior features (100 users)")
-fig.tight_layout()
-fig.savefig(OUTPUT_DIR / "behavior_features.png", dpi=180)
-plt.close(fig)
+그래프에서 점 하나는 학생 한 명을 나타내며, 색상은 K-Means를 통해 분류된 군집을 의미한다.
 
-assert len(visits) == N_USERS*VISITS_PER_USER
-assert len(summary) == N_USERS
-assert all(visits.apply(lambda r: r[f"occupied_{int(r['selected_urinal'])}"] == 0, axis=1))
-print("Generated synthetic visits:", len(visits))
-print("Generated user feature rows:", len(summary))
-print("Selections per urinal:", counts.to_dict())
-print("Files saved in:", OUTPUT_DIR)
+## 전체 코드
+
+본 프로젝트의 전체 Python 코드는 아래 파일에서 확인할 수 있다.
+
+[전체 시뮬레이션 코드 보기](./urinal_simulation.py)
 
 
-결과: https://chatgpt.com/s/w_6b04253b78e0819192f3e3d5cead6f5d
-분석: 입구에서 가장 가까운 소변기 1번 선택이 963/2000 비율로 많았음 -> 행동 패턴 분석은 아직 미완료
+## IV. Evaluation & Analysis
+
+### 1. 시뮬레이션 결과 비교
+
+먼저 방문 시간의 표준편차를 15분, 25분, 60분으로 설정하여 붐비는 날, 보통 날, 한산한 날의 세 가지 혼잡 환경에서 학생 100명이 20일 동안 방문하도록 설정하여 총 2,000건의 방문 기록을 생성하였다.
+
+**(1) 혼잡도 비교**
+
+각 환경에서 학생이 도착했을 때 사용 중인 소변기의 개수와 대기 발생 횟수를 비교하였다.
+
+![혼잡도와 대기 발생 비교](./congestion_waiting_comparison.png)
+*그림 2. 혼잡 환경별 3개 이상 소변기 점유 비율과 대기 발생 횟수 비교*
+
+
+| 구분 | 붐비는 날 | 보통 날 | 한산한 날 |
+|---|---:|---:|---:|
+| 표준편차 | 15분 | 25분 | 60분 |
+| 방문 기록 | 2,000건 | 2,000건 | 2,000건 |
+| 3개 이상 점유된 비율 | 31.55% | 11.50% | 1.25% |
+| 대기 발생 횟수 | 123건 | 22건 | 0건 |
+
+붐비는 날에는 전체 방문 중 31.55%에서 3개 이상의 소변기가 사용 중이었으며, 123건의 대기가 발생하였다.
+
+반면 한산한 날에는 3개 이상의 소변기가 사용 중인 경우가 1.25%에 불과했으며, 대기도 발생하지 않았다.
+
+이를 통해 방문 시간의 집중 정도에 따라 이용자 도착 시 소변기 3개 이상이 사용 중인 비율과 대기 발생 횟수에 차이가 나타나는 것을 확인할 수 있다.
+
+
+**(2) 소변기별 선택 빈도 비교**
+
+각 혼잡 환경에서 소변기 위치에 따른 선택 빈도를 비교하였다.
+
+| 소변기 | 붐비는 날 (15분) | 보통 날 (25분) | 한산한 날 (60분) |
+|---|---:|---:|---:|
+| 1번 | 608회 (30.40%) | 711회 (35.55%) | 838회 (41.90%) |
+| 2번 | 416회 (20.80%) | 429회 (21.45%) | 437회 (21.85%) |
+| 3번 | 376회 (18.80%) | 374회 (18.70%) | 345회 (17.25%) |
+| 4번 | 300회 (15.00%) | 264회 (13.20%) | 221회 (11.05%) |
+| 5번 | 300회 (15.00%) | 222회 (11.10%) | 159회 (7.95%) |
+
+세 가지 혼잡 환경 모두 출입구에서 가장 가까운 1번 소변기의 선택 빈도가 가장 높게 나타났다. 반면 가장 먼 5번 소변기는 상대적으로 선택 빈도가 낮았다.
+
+이는 본 시뮬레이션에서 설정한 거리 선호도가 실제 선택 결과에 반영된 것으로 볼 수 있다.
+
+
+
+### 2. K-Means 군집 분석
+
+앞서 생성한 학생별 Feature 데이터를 이용하여 K-Means 군집 분석을 진행하였다. 각 혼잡 환경에서 군집 개수를 2개부터 5개까지 변경하며 분류 결과를 비교하였다.
+
+**(1) 최적 군집 개수 결정**
+
+군집 개수에 따른 분류 결과를 비교하기 위해 실루엣 점수를 사용하였다.
+
+![실루엣 점수 비교](./IV_3_실루엣_점수_비교.png)
+*그림 3. 혼잡 환경별 K-Means 실루엣 점수 비교*
+
+| 구분 | 붐비는 날 | 보통 날 | 한산한 날 |
+|---|---:|---:|---:|
+| 표준편차 | 15분 | 25분 | 60분 |
+| 최적 군집 개수 | 2 | 2 | 2 |
+| 실루엣 점수 | 0.381 | 0.417 | 0.410 |
+
+세 가지 환경 모두 K=2일 때 가장 높은 실루엣 점수를 나타냈다.
+
+보통 날의 실루엣 점수가 0.417로 가장 높았으며, 한산한 날은 0.410, 붐비는 날은 0.381로 나타났다.
+
+이를 통해 세 가지 환경 모두 두 개의 군집으로 분류하는 것이 비교한 군집 개수 중 가장 적절한 결과를 보였음을 확인하였다.
+
+**(2) 군집별 학생 수 비교**
+
+각 환경에서 K-Means를 통해 분류된 학생 수는 다음과 같다.
+
+| 구분 | 군집 1 | 군집 2 |
+|---|---:|---:|
+| 붐비는 날 | 41명 | 59명 |
+| 보통 날 | 54명 | 46명 |
+| 한산한 날 | 43명 | 57명 |
+
+세 가지 환경 모두 학생들이 두 개의 군집으로 분류되었으며, 각 군집에 속한 학생 수에는 차이가 나타났다.
+
+이를 통하여 비슷한 선택 행동을 보이는 이용자들이 구분될 가능성을 확인할 수 있다.
+
+
+### 3. 군집별 행동 특성 분석
+
+K-Means를 통해 분류된 두 군집의 선택 행동을 비교하기 위해 각 군집의 세 가지 Feature 평균을 계산하였다.
+
+
+**(1) 군집별 Feature 비교**
+
+각 혼잡 환경에서 군집별 평균 선택 위치, 인접 이용자 회피 비율, 가장 가까운 빈 소변기 선택 비율을 비교하였다.
+
+| 환경 | 군집 | 학생 수 | 평균 선택 위치 | 인접 이용자 회피 비율 | 가장 가까운 소변기 선택 비율 |
+|---|---|---:|---:|---:|---:|
+| 붐비는 날 | 1 | 41명 | 2.967 | 85.6% | 44.3% |
+| 붐비는 날 | 2 | 59명 | 2.403 | 61.8% | 65.8% |
+| 보통 날 | 1 | 54명 | 2.142 | 59.6% | 59.7% |
+| 보통 날 | 2 | 46명 | 2.765 | 79.5% | 37.3% |
+| 한산한 날 | 1 | 43명 | 2.573 | 80.7% | 32.4% |
+| 한산한 날 | 2 | 57명 | 1.941 | 65.6% | 56.6% |
+
+
+**(2) 군집별 선택 행동 비교**
+
+세 가지 환경에서 군집별 Feature를 비교한 결과, 인접 이용자 회피 비율과 가장 가까운 빈 소변기 선택 비율에서 차이가 나타났다.
+
+붐비는 날: 군집 1의 인접 이용자 회피 비율이 85.6%로 군집 2의 61.8%보다 높았다. 반면 가장 가까운 빈 소변기 선택 비율은 군집 2가 65.8%로 군집 1보다 높게 나타났다.
+
+보통 날: 군집 2의 인접 이용자 회피 비율은 79.5%로 군집 1의 59.6%보다 높았으며, 가장 가까운 빈 소변기 선택 비율은 군집 1이 더 높게 나타났다.
+
+한산한 날: 군집 1은 인접 이용자 회피 비율이 80.7%로 높았고, 군집 2는 가장 가까운 빈 소변기 선택 비율이 56.6%로 상대적으로 높았다.
+
+
+**(3) 요약**
+
+세 가지 혼잡 환경에서 군집별 선택 행동을 비교한 결과, 인접 이용자를 피하려는 경향과 가까운 소변기를 선택하려는 경향이 서로 다르게 나타나는 것을 확인하였다.
+
+이는 학생들의 소변기 선택 행동이 단순히 무작위로 이루어지는 것이 아니라, 서로 다른 선택 특성에 따라 구분될 가능성이 있음을 보여주지만 군집별 차이가 모든 환경에서 동일한 크기로 나타나는 것은 아니었다.
+
+
+### 4. PCA를 이용한 군집 분포 비교
+
+앞서 K-Means를 통해 분류한 학생들의 군집 분포를 시각적으로 비교하기 위해 PCA(주성분 분석)를 적용하였다.
+
+PCA를 이용하면 세 가지 Feature로 구성된 데이터를 2차원으로 변환하여 각 학생의 분포와 군집 간의 관계를 확인할 수 있다.
+
+**(1) 붐비는 날 (표준편차 15분)**
+
+![붐비는 날 PCA](./IV_4_PCA_15분.png)
+*그림 4. 붐비는 날의 PCA 군집 분포*
+
+붐비는 날에는 두 군집이 PC1 축을 기준으로 어느 정도 구분되는 모습을 보인다. 다만 일부 데이터가 서로 겹치는 부분도 확인할 수 있다.
+
+**(2) 보통 날 (표준편차 25분)**
+
+![보통 날 PCA](./IV_4_PCA_25분.png)
+*그림 5. 보통 날의 PCA 군집 분포*
+
+보통 날에도 두 군집이 PC1 축을 기준으로 구분되는 경향을 보인다. 일부 데이터는 군집 간 경계에 위치하지만, 전체적으로 두 집단의 분포 차이를 확인할 수 있다.
+
+**(3) 한산한 날 (표준편차 60분)**
+
+![한산한 날 PCA](./IV_4_PCA_60분.png)
+*그림 6. 한산한 날의 PCA 군집 분포*
+
+한산한 날에는 두 군집이 PC1 축을 중심으로 나뉘는 모습을 보인다. 다만 각 군집 내부에서도 데이터가 넓게 분포하고 있어 모든 학생의 선택 행동이 동일하지는 않다는 점을 확인할 수 있다.
+
+**(4) 요약**
+
+세 가지 혼잡 환경의 PCA 그래프를 비교하였을 때, 모든 환경에서 두 군집이 어느 정도 구분되는 분포를 보였으나 군집 간 일부 중첩이 존재하며, 혼잡 환경에 따라 각 군집의 분포 형태에도 차이가 나타났다.
+
 
 ## V. Related Work
 
-관련 연구 및 참고 문헌을 조사할 예정.
+본 프로젝트에서는 사람들의 공간 선택 행동과 개인 공간에 관한 기존 연구를 참고하여 시뮬레이션의 설계 근거를 마련하였다.
+
+**1. 개인 공간과 대인 거리 (Proxemics)**
+
+Watson과 Graves(1966)는 서로 다른 문화적 배경을 가진 사람들의 대인 거리와 공간 이용 행동을 관찰하였다. 연구 결과, 아랍인과 미국인 사이에서 대인 거리와 공간 이용 방식에 차이가 나타났다.
+
+이 연구는 사람마다 주변 사람과의 거리를 인식하고 공간을 이용하는 방식이 다를 수 있다는 점을 보여주며 본 프로젝트에서는 이러한 점을 반영하여 학생마다 서로 다른 거리 선호도를 설정하였다.
+
+**2. 공중화장실에서의 소변기 선택 행동**
+
+Reid와 Novak(1975)은 공중화장실에서 남성 이용자들의 소변기 선택 행동을 관찰하였다. 연구 결과, 대부분의 이용자는 다른 사람이 사용 중인 소변기와 일정한 간격을 유지하려는 경향을 보였다.
+
+이는 주변 소변기의 점유 상태가 이용자의 선택에 영향을 줄 수 있음을 보여주며 본 프로젝트에서는 이러한 행동을 반영하기 위해 인접 소변기의 점유 상태를 고려하고, 학생마다 서로 다른 인접 이용자 회피 성향을 부여하였다.
+
+**3. 개인 공간 침범과 이용 시간의 변화**
+
+Middlemist, Knowles, Matter(1976)는 공중화장실에서 다른 이용자와의 거리가 소변을 보는 행동에 미치는 영향을 조사하였다. 연구 결과, 다른 이용자가 가까이 있을수록 소변을 보기 시작하기까지 걸리는 시간은 증가하고, 실제 소변을 보는 시간은 감소하는 경향이 나타났다.
+
+현재 프로젝트에서는 소변기 점유 시간을 60초로 고정하고 있지만, 이 연구를 참고하면 주변 이용자의 존재에 따라 이용 시작까지의 지연 시간과 실제 이용 시간을 구분하여 설정할 수 있으며 향후에는 이러한 요소를 시뮬레이션에 추가하여 이용자의 행동과 소변기 점유 상태를 더욱 현실적으로 반영할 수 있을 것이다.
+
+**4. 사용한 도구 및 라이브러리**
+
+본 프로젝트의 시뮬레이션과 데이터 분석에는 Python 기반의 여러 라이브러리를 활용하였다.
+
+- **NumPy**: 방문 시간 난수 생성, 배열 연산 및 소변기 선택 확률 계산
+  - https://numpy.org/doc/stable/
+
+- **Pandas**: 시뮬레이션 결과를 데이터프레임으로 저장하고 이용자별 Feature를 계산
+  - https://pandas.pydata.org/docs/
+
+- **Matplotlib**: 혼잡도 비교, 실루엣 점수 및 PCA 결과 시각화
+  - https://matplotlib.org/stable/
+
+- **Scikit-learn**: StandardScaler를 이용한 데이터 표준화, K-Means 군집 분석, 실루엣 점수 계산 및 PCA 적용
+  - https://scikit-learn.org/stable/
+
+
+### References
+
+1. Watson, O. M., & Graves, T. D. (1966). Quantitative Research in Proxemic Behavior. *American Anthropologist*, 68(4), 971–985. https://doi.org/10.1525/aa.1966.68.4.02a00070
+
+2. Reid, E., & Novak, P. (1975). Personal Space: An Unobtrusive Measures Study. *Bulletin of the Psychonomic Society*, 5(3), 265–266. https://doi.org/10.3758/BF03337629
+
+3. Middlemist, R. D., Knowles, E. S., & Matter, C. F. (1976). Personal Space Invasions in the Lavatory: Suggestive Evidence for Arousal. *Journal of Personality and Social Psychology*, 33(5), 541–546. https://doi.org/10.1037/0022-3514.33.5.541
+
 
 ## VI. Conclusion
 
-최종 실험 결과와 한계점을 정리할 예정.
+**1. 연구 결과 요약**
+
+본 프로젝트에서는 공중화장실에서 이용자들이 소변기를 선택하는 상황을 시뮬레이션하고, 이용자마다 서로 다른 선택 성향이 나타나는지 분석하였다.
+
+이를 위하여 가상의 학생 100명을 설정하고, 거리 선호도와 인접 이용자 회피 성향을 부여하였다. 또한 방문 시간의 표준편차를 15분, 25분, 60분으로 구분하여 서로 다른 혼잡 환경을 구성하였다.
+
+생성된 방문 기록을 바탕으로 세 가지 Feature를 계산하고, K-Means 알고리즘을 적용하여 이용자들의 선택 행동을 군집으로 분류하였다.
+
+**2. 주요 결과**
+
+시뮬레이션 결과, 방문 시간이 집중되는 정도에 따라 이용자가 도착했을 때 3개 이상의 소변기가 사용 중이었던 비율과 대기 발생 횟수에 차이가 나타났다. 특히 방문 시간이 평균에 집중되는 붐비는 환경에서는 해당 비율과 대기 발생 횟수가 증가하였다.
+
+K-Means 분석에서는 세 가지 혼잡 환경 모두 비교한 군집 개수 중 K=2일 때 가장 높은 실루엣 점수를 나타냈다. 또한 군집별 Feature를 비교한 결과, 인접 이용자 회피 비율과 가장 가까운 빈 소변기 선택 비율에서 차이를 확인할 수 있었다.
+
+이를 통해 개인마다 설정된 선택 성향뿐 아니라 당시의 혼잡 상태와 선택 가능한 소변기의 상황도 최종적인 선택 결과에 영향을 줄 수 있음을 알 수 있었다.
+
+**3. 현실적 의미**
+
+실제 공중화장실에서도 사람들은 단순히 비어 있는 소변기를 선택하는 것이 아니라 주변 이용자의 위치와 소변기 사이의 거리 등을 고려할 수 있다.
+
+본 프로젝트는 이러한 일상적인 선택 행동을 수치화하고, 서로 다른 선택 경향을 데이터 분석을 통해 구분할 수 있는 가능성을 살펴보았다는 점에서 의미가 있다.
+
+**4. 연구의 한계 및 향후 개선 방향**
+
+본 프로젝트는 실제 이용자의 행동 데이터를 수집한 것이 아니라 가상의 학생과 사전에 설정한 선택 규칙을 기반으로 진행한 시뮬레이션이라는 한계가 있다. 따라서 분석 결과를 실제 사람들의 행동에 그대로 적용하기에는 어려움이 있다.
+
+또한 현재 모델에서는 소변기 점유 시간을 60초로 고정하였으며, 다른 이용자의 존재에 따른 이용 시작 지연이나 실제 이용 시간의 변화는 반영하지 않았다.
+
+향후에는 실제 이용 데이터를 활용하여 모델의 현실성을 검증하고, 주변 이용자의 존재에 따라 이용 시작 시간과 점유 시간이 달라지는 조건을 추가할 수 있을 것이다. 이를 통해 실제 공중화장실의 이용 상황을 더욱 구체적으로 반영하는 시뮬레이션으로 발전시킬 수 있을 것으로 기대한다.
+
+**5. 마무리**
+
+이번 프로젝트를 통해 일상적인 행동도 적절한 변수와 시뮬레이션 규칙을 설정하면 데이터로 표현하고 분석할 수 있다는 점을 확인하였으며 K-Means와 같은 군집 분석 알고리즘을 활용하여 개인마다 서로 다른 선택 행동을 비교하고, 환경 변화에 따른 결과를 살펴볼 수 있었다.
+
+비록 가상의 환경을 기반으로 한 연구이지만, 일상적인 공간 이용 행동을 수학적 모델과 데이터 분석을 통해 이해하고자 했다는 점에서 의미 있는 프로젝트였다.
+
+**6. 프로젝트 기여도 (Contribution)**
+
+본 프로젝트는 개인 프로젝트로 진행하였으며, 전체 과정을 단독으로 수행하였다.
