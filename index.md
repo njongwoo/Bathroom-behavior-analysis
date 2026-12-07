@@ -1,9 +1,8 @@
 # AI를 활용한 공중화장실 소변기 선택 행동 패턴 분석
 2021059570 물리학과 나종우 AI+X: 딥러닝 기말 프로젝트
 
-[발표 영상 시청하기](https://youtu.be/sSbvuIktyIo)
-https://youtu.be/sSbvuIktyIo
-
+[발표 영상 시청하기](https://youtu.be/PhpAjTDw4pI)
+https://youtu.be/PhpAjTDw4pI
 ## 목차
 
 1. [I. Proposal](#i-proposal)
